@@ -106,10 +106,6 @@ export default function Login() {
           </div>
         </form>
 
-        <p className="switch">
-          {t('noAccount')} <Link to="/register">{t('createAccount')}</Link>
-        </p>
-
         {devAccounts.length ? (
           <div className="dev-switch">
             <span className="dev-switch-label">Dev only — sign in as</span>

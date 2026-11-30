@@ -82,4 +82,7 @@ test('renderArticlePage renders Open Graph dimensions and formatted wa.me share 
     '🔶 *ಧರ್ಮಸ್ಥಳ ಪಾದಯಾತ್ರೆ*\n\nhttps://tajanewssuddi.in/kn/news/dharmasthala-padayatre\n\n🟢 *Join Whatsapp Group:* https://chat.whatsapp.com/ABC123'
   );
   assert.ok(html.includes(`https://wa.me/?text=${expectedText}`));
+  assert.match(html, /class="share-btn wa"[^>]*><svg/);
+  assert.ok(!html.includes('id="comments"'));
+  assert.ok(!html.includes('id="comment-form"'));
 });

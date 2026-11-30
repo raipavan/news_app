@@ -126,16 +126,7 @@ function Header({ categories, ticker }) {
                   {t('submitNews')}
                 </Link>
               </>
-            ) : (
-              <>
-                <Link className="btn btn-sm btn-outline" to="/login">
-                  {t('signIn')}
-                </Link>
-                <Link className="btn btn-sm" to="/register">
-                  {t('signUp')}
-                </Link>
-              </>
-            )}
+            ) : null}
           </div>
         </div>
       </div>

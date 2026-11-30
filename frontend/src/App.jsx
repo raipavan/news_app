@@ -47,7 +47,7 @@ export default function App() {
         <Route path="district/:slug" element={<District />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="login" element={<Login />} />
-        <Route path="register" element={<Register />} />
+        <Route path="register" element={<Navigate to="/" replace />} />
         <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path=":policy" element={<PolicyPage />} />
         <Route path="*" element={<NotFound />} />

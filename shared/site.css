@@ -530,7 +530,8 @@ html[lang="kn"] .article-summary { font-family: var(--font-kannada); font-size: 
   transition: all 0.15s ease;
 }
 .share-btn:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
-.share-btn.wa:hover { background: #1f8f4e; border-color: #1f8f4e; }
+.share-btn.wa { color: #1f8f4e; border-color: rgba(31, 143, 78, 0.45); }
+.share-btn.wa:hover { background: #1f8f4e; color: #fff; border-color: #1f8f4e; }
 .share-btn.fb:hover { background: #1d4f91; border-color: #1d4f91; }
 .share-btn.tg:hover { background: #2079a8; border-color: #2079a8; }
 .share-btn.x:hover { background: #111; border-color: #111; }

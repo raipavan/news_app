@@ -274,7 +274,7 @@ function shareButtons({ lang, headline, summary = '', url, shareSettings = {} })
   return `
   <div class="share-row">
     <span class="share-label">${escapeHtml(LABELS[lang].share)}</span>
-    <a class="share-btn wa" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener" data-share="whatsapp" aria-label="Share on WhatsApp" title="WhatsApp">WA</a>
+    <a class="share-btn wa" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener" data-share="whatsapp" aria-label="Share on WhatsApp" title="Share on WhatsApp"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.01c-.24.68-1.4 1.3-1.94 1.38-.51.08-1.15.11-1.85-.11-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.25.6.84 2.06.91 2.21.08.15.13.32.02.52-.1.2-.15.32-.3.5-.15.18-.32.4-.45.54-.15.15-.31.31-.13.61.18.3.79 1.3 1.7 2.11 1.17 1.04 2.16 1.37 2.46 1.52.3.15.48.13.66-.08.18-.21.75-.88.95-1.18.2-.3.4-.25.68-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.34.08.12.08.7-.16 1.38z"/></svg></a>
     <button class="share-btn" type="button" data-copy-text="${escapeHtml(waRawText)}" aria-label="Copy WhatsApp Post" title="Copy WhatsApp Post">📋</button>
     <a class="share-btn fb" href="https://www.facebook.com/sharer/sharer.php?u=${link}" target="_blank" rel="noopener" data-share="facebook" aria-label="Share on Facebook" title="Facebook">f</a>
     <a class="share-btn tg" href="https://t.me/share/url?url=${link}&text=${text}" target="_blank" rel="noopener" data-share="telegram" aria-label="Share on Telegram" title="Telegram">TG</a>
@@ -480,23 +480,6 @@ function renderArticlePage(article, {
   const districtName = lang === 'kn' ? article.district_name_kn : article.district_name_en;
   const categoryUrl = `/category/${encodeURIComponent(article.category_slug || '')}?lang=${lang}`;
 
-  const commentsBlock = `
-    <section class="comments" id="comments" aria-labelledby="comments-title">
-      <h2 id="comments-title">${escapeHtml(labels.comments)} <span id="comment-count" style="color:var(--muted);font-size:16px;"></span></h2>
-      <p class="comments-note">${escapeHtml(labels.commentsNote)}</p>
-      <form class="comment-form" id="comment-form">
-        <label class="sr-only" for="comment-name">Name</label>
-        <input class="input" id="comment-name" name="guest_name" maxlength="80" placeholder="${escapeHtml(labels.yourName)}" autocomplete="name" />
-        <label class="sr-only" for="comment-body">Comment</label>
-        <textarea class="textarea" id="comment-body" name="content" maxlength="1000" placeholder="${escapeHtml(labels.commentPlaceholder)}" required></textarea>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-          <span style="font-size:11px;color:var(--faint);" id="comment-auth-note">${escapeHtml(labels.loginToInteract)}</span>
-          <button class="btn" type="submit">${escapeHtml(labels.postComment)}</button>
-        </div>
-      </form>
-      <div class="comment-list" id="comment-list" aria-live="polite"></div>
-    </section>`;
-
   const body = `
   <main class="page article-page" id="main">
     <div class="container" data-article-id="${escapeHtml(article.id)}" data-lang="${lang}" data-url="${escapeHtml(url)}" data-headline="${escapeHtml(article.headline)}">
@@ -567,8 +550,6 @@ function renderArticlePage(article, {
           <p class="article-note">${escapeHtml(labels.editNote)} <a href="#" id="report-link" style="color:var(--red);text-decoration:underline;">${escapeHtml(labels.correction)}</a></p>
 
           ${adsBeforeComments?.length ? `<div class="article-before-comments-ad">${adsBeforeComments.map((ad) => adMarkup(ad, lang)).join('')}</div>` : ''}
-
-          ${commentsBlock}
         </article>
 
         <aside class="article-side">

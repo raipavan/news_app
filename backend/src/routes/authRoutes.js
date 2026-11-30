@@ -4,7 +4,12 @@ const { authenticate } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.post('/register', ctrl.register);
+router.post('/register', (req, res) => {
+  res.status(403).json({
+    message: 'Public registration is disabled. Contact an administrator.',
+    code: 'REGISTRATION_DISABLED',
+  });
+});
 router.post('/login', ctrl.login);
 router.post('/refresh', ctrl.refresh);
 router.post('/logout', ctrl.logout);
