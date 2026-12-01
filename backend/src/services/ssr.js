@@ -251,12 +251,15 @@ function adMarkup(ad, lang) {
   const imgStyle = maxHeight
     ? ` style="height:${maxHeight}px;object-fit:${fit}"`
     : '';
+  const imgMarkup = `<img src="${escapeHtml(ad.image?.optimized || '')}" alt="${escapeHtml(ad.title)}" loading="lazy"${imgStyle} />`;
   return `
   <div class="ad-slot" data-ad-id="${escapeHtml(ad.id)}" style="${wrapStyle}">
     <span class="ad-label">${lang === 'kn' ? 'ಜಾಹೀರಾತು' : 'Advertisement'}</span>
-    <a href="${escapeHtml(ad.click_url)}" target="_blank" rel="noopener sponsored" data-ad-click="${escapeHtml(ad.id)}">
-      <img src="${escapeHtml(ad.image?.optimized || '')}" alt="${escapeHtml(ad.title)}" loading="lazy"${imgStyle} />
-    </a>
+    ${
+      ad.click_url
+        ? `<a href="${escapeHtml(ad.click_url)}" target="_blank" rel="noopener sponsored" data-ad-click="${escapeHtml(ad.id)}">${imgMarkup}</a>`
+        : imgMarkup
+    }
   </div>`;
 }
 

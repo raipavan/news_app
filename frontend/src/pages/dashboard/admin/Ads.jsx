@@ -264,7 +264,7 @@ export default function Ads() {
     setForm({
       title: ad.title,
       advertiser_name: ad.advertiser_name || '',
-      destination_url: ad.destination_url,
+      destination_url: ad.destination_url || '',
       placement: ad.placement,
       target_mode: ad.target_path
         ? 'path'
@@ -351,12 +351,14 @@ export default function Ads() {
       setFormError('Max height must be between 40 and 800 pixels, or left empty.');
       return;
     }
-    try {
-      const parsed = new URL(form.destination_url);
-      if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('bad protocol');
-    } catch {
-      setFormError('The destination must be a full URL beginning with http:// or https://');
-      return;
+    if (form.destination_url.trim()) {
+      try {
+        const parsed = new URL(form.destination_url.trim());
+        if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('bad protocol');
+      } catch {
+        setFormError('The destination must be a full URL beginning with http:// or https://');
+        return;
+      }
     }
     const seenOverrides = new Set();
     for (const override of form.overrides) {
@@ -385,7 +387,7 @@ export default function Ads() {
         title: form.title.trim(),
         advertiser_name: form.advertiser_name.trim() || null,
         image_id: image?.id || null,
-        destination_url: form.destination_url.trim(),
+        destination_url: form.destination_url.trim() || null,
         placement: form.placement,
         target_category_id: form.target_mode === 'category' ? form.target_category_id : null,
         target_district_id:
@@ -744,15 +746,14 @@ export default function Ads() {
               </div>
             ) : null}
             <div className="field span-2">
-              <label htmlFor="ad-url">Destination URL</label>
+              <label htmlFor="ad-url">Destination URL (optional)</label>
               <input
                 id="ad-url"
                 type="url"
                 className="input"
                 value={form.destination_url}
                 onChange={(event) => setForm((prev) => ({ ...prev, destination_url: event.target.value }))}
-                placeholder="https://advertiser.example/landing-page"
-                required
+                placeholder="https://advertiser.example/landing-page (leave blank for image-only ad)"
               />
             </div>
             <div className="field">

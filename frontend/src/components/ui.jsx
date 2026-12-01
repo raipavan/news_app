@@ -41,16 +41,11 @@ function AdLink({ ad, wide = false, stacked = false }) {
   const imageStyle = maxHeight
     ? { height: `${maxHeight}px`, objectFit: ad.image_fit === 'contain' ? 'contain' : 'cover' }
     : undefined;
-  const clickHref = `${ad.click_url}${ad.click_url.includes('?') ? '&' : '?'}visitor_id=${encodeURIComponent(getVisitorId())}`;
-  return (
-    <a
-      className={`ad-slot ${wide && !stacked ? 'ad-wide' : ''}`}
-      style={slotStyle}
-      href={clickHref}
-      target="_blank"
-      rel="noopener noreferrer sponsored"
-      aria-label={`${ad.advertiser_name || ad.title} — advertisement`}
-    >
+  const clickHref = ad.click_url
+    ? `${ad.click_url}${ad.click_url.includes('?') ? '&' : '?'}visitor_id=${encodeURIComponent(getVisitorId())}`
+    : null;
+  const content = (
+    <>
       {ad.image?.optimized || ad.image?.thumb ? (
         <img
           src={ad.image.optimized || ad.image.thumb}
@@ -62,6 +57,29 @@ function AdLink({ ad, wide = false, stacked = false }) {
         <span className="ad-fallback">{ad.title}</span>
       )}
       <span className="ad-label">Advertisement</span>
+    </>
+  );
+  if (!clickHref) {
+    return (
+      <div
+        className={`ad-slot ${wide && !stacked ? 'ad-wide' : ''}`}
+        style={slotStyle}
+        aria-label={`${ad.advertiser_name || ad.title} — advertisement`}
+      >
+        {content}
+      </div>
+    );
+  }
+  return (
+    <a
+      className={`ad-slot ${wide && !stacked ? 'ad-wide' : ''}`}
+      style={slotStyle}
+      href={clickHref}
+      target="_blank"
+      rel="noopener noreferrer sponsored"
+      aria-label={`${ad.advertiser_name || ad.title} — advertisement`}
+    >
+      {content}
     </a>
   );
 }

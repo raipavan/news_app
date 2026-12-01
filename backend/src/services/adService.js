@@ -90,7 +90,6 @@ async function activeAds(placements, options = {}) {
             display_width, max_height, image_fit,
             (target_category_id IS NOT NULL OR target_district_id IS NOT NULL OR target_path IS NOT NULL) AS targeted
        FROM candidates
-      WHERE destination_url ~* '^https?://'
       ORDER BY targeted DESC, created_at DESC`,
     [filter, categorySlug, districtSlug]
   );
@@ -116,8 +115,10 @@ async function activeAds(placements, options = {}) {
       image: ad.image_id
         ? { optimized: imageUrl(ad.image_id, 'optimized'), thumb: imageUrl(ad.image_id, 'thumb') }
         : null,
-      destination_url: ad.destination_url,
-      click_url: `/api/v1/public/ads/${ad.id}/click?placement=${encodeURIComponent(ad.placement)}`,
+      destination_url: ad.destination_url || null,
+      click_url: ad.destination_url
+        ? `/api/v1/public/ads/${ad.id}/click?placement=${encodeURIComponent(ad.placement)}`
+        : null,
     }));
 }
 

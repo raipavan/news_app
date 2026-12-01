@@ -460,12 +460,17 @@ const listAds = asyncHandler(async (req, res) => {
   });
 });
 
-const destinationUrlSchema = z
-  .string()
-  .url()
-  .refine((value) => /^https?:\/\//i.test(value), {
-    message: 'Destination URL must use http or https',
-  });
+const destinationUrlSchema = z.preprocess(
+  (val) => (typeof val === 'string' && !val.trim() ? null : val),
+  z
+    .string()
+    .url()
+    .refine((value) => /^https?:\/\//i.test(value), {
+      message: 'Destination URL must use http or https',
+    })
+    .optional()
+    .nullable()
+);
 
 const AD_PLACEMENTS = [
   'home_top',
@@ -574,7 +579,7 @@ const createAd = asyncHandler(async (req, res) => {
         cleanText(data.title, 200),
         data.advertiser_name || null,
         data.image_id || null,
-        data.destination_url,
+        data.destination_url || null,
         data.placement,
         data.status,
         data.is_sponsored,
@@ -611,7 +616,7 @@ const updateAd = asyncHandler(async (req, res) => {
     title: data.title ?? existing.title,
     advertiser_name: data.advertiser_name === undefined ? existing.advertiser_name : data.advertiser_name,
     image_id: data.image_id === undefined ? existing.image_id : data.image_id,
-    destination_url: data.destination_url ?? existing.destination_url,
+    destination_url: data.destination_url === undefined ? existing.destination_url : data.destination_url,
     placement: data.placement ?? existing.placement,
     status: data.status ?? existing.status,
     is_sponsored: data.is_sponsored === undefined ? existing.is_sponsored : data.is_sponsored,
