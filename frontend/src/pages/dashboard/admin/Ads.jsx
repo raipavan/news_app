@@ -38,7 +38,7 @@ const PLACEMENT_LABELS = Object.fromEntries(PLACEMENTS);
 const STATUSES = ['draft', 'active', 'paused', 'expired'];
 
 const SIZE_PRESETS = [
-  { label: 'Full width', width: 100, height: '' },
+  { label: 'Full image (natural)', width: 100, height: '' },
   { label: 'Leaderboard', width: 100, height: 120 },
   { label: 'Billboard', width: 100, height: 250 },
   { label: 'Compact', width: 75, height: 120 },
@@ -60,7 +60,7 @@ const EMPTY = {
   amount_paid: 0,
   display_width: 100,
   max_height: '',
-  image_fit: 'cover',
+  image_fit: 'contain',
   starts_at: '',
   ends_at: '',
   overrides: [],
@@ -213,8 +213,8 @@ function AdSizePreview({ form, image, onChange }) {
             value={form.image_fit}
             onChange={(event) => onChange({ image_fit: event.target.value })}
           >
+            <option value="contain">Contain — show full image (no crop)</option>
             <option value="cover">Cover — crop to fill</option>
-            <option value="contain">Contain — letterbox</option>
           </select>
           <span className="hint">
             Drag the corner handle in the preview, or use the sliders, to adjust width and height live.
@@ -281,7 +281,7 @@ export default function Ads() {
       amount_paid: Number(ad.amount_paid) || 0,
       display_width: Number(ad.display_width) || 100,
       max_height: ad.max_height ? String(ad.max_height) : '',
-      image_fit: ad.image_fit || 'cover',
+      image_fit: ad.image_fit || 'contain',
       starts_at: toLocalInput(ad.starts_at),
       ends_at: toLocalInput(ad.ends_at),
       overrides: (ad.overrides || []).map((override) => ({

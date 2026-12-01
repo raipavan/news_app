@@ -526,7 +526,7 @@ const adBaseSchema = z.object({
   amount_paid: z.coerce.number().min(0).optional().default(0),
   display_width: z.coerce.number().int().min(25).max(100).optional().default(100),
   max_height: z.coerce.number().int().min(40).max(800).optional().nullable(),
-  image_fit: z.enum(['cover', 'contain']).optional().default('cover'),
+  image_fit: z.enum(['cover', 'contain']).optional().default('contain'),
   starts_at: z.string().datetime().optional().nullable(),
   ends_at: z.string().datetime().optional().nullable(),
   target_category_id: z.string().uuid().optional().nullable(),
