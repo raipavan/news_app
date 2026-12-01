@@ -38,12 +38,24 @@ const PLACEMENT_LABELS = Object.fromEntries(PLACEMENTS);
 const STATUSES = ['draft', 'active', 'paused', 'expired'];
 
 const SIZE_PRESETS = [
-  { label: 'Full image (natural)', width: 100, height: '' },
-  { label: 'Leaderboard', width: 100, height: 120 },
-  { label: 'Billboard', width: 100, height: 250 },
-  { label: 'Compact', width: 75, height: 120 },
-  { label: 'Square', width: 50, height: 250 },
-  { label: 'Skyscraper', width: 40, height: 600 },
+  { label: 'Full image (natural)', width: 100, height: '', maxWidthPx: '', aspectRatio: 'auto' },
+  { label: 'Leaderboard (728×90)', width: 100, height: 90, maxWidthPx: 728, aspectRatio: 'auto' },
+  { label: 'Billboard (250px)', width: 100, height: 250, maxWidthPx: '', aspectRatio: 'auto' },
+  { label: 'Mobile Banner (320×100)', width: 100, height: 100, maxWidthPx: 320, aspectRatio: 'auto' },
+  { label: 'Medium Box (300×250)', width: 100, height: 250, maxWidthPx: 300, aspectRatio: 'auto' },
+  { label: 'Square (1:1)', width: 60, height: '', maxWidthPx: 420, aspectRatio: '1/1' },
+  { label: 'Portrait Flyer (4:5)', width: 65, height: '', maxWidthPx: 480, aspectRatio: '4/5' },
+  { label: 'Skyscraper (160×600)', width: 40, height: 600, maxWidthPx: 160, aspectRatio: 'auto' },
+];
+
+const ASPECT_RATIOS = [
+  ['auto', 'Auto (natural)'],
+  ['16/9', '16:9 Widescreen'],
+  ['4/3', '4:3 Standard'],
+  ['1/1', '1:1 Square'],
+  ['4/5', '4:5 Portrait Flyer'],
+  ['9/16', '9:16 Vertical Story'],
+  ['21/9', '21:9 Wide Banner'],
 ];
 
 const EMPTY = {
@@ -60,6 +72,9 @@ const EMPTY = {
   amount_paid: 0,
   display_width: 100,
   max_height: '',
+  max_width_px: '',
+  aspect_ratio: 'auto',
+  align: 'center',
   image_fit: 'contain',
   starts_at: '',
   ends_at: '',
@@ -93,9 +108,9 @@ function AdSizePreview({ form, image, onChange }) {
       const drag = dragRef.current;
       if (!drag) return;
       const width = Math.round(
-        Math.min(100, Math.max(25, drag.width + ((event.clientX - drag.x) / drag.stageWidth) * 100))
+        Math.min(100, Math.max(10, drag.width + ((event.clientX - drag.x) / drag.stageWidth) * 100))
       );
-      const height = Math.round(Math.min(800, Math.max(40, drag.height + (event.clientY - drag.y))));
+      const height = Math.round(Math.min(1600, Math.max(40, drag.height + (event.clientY - drag.y))));
       onChange({ display_width: width, max_height: String(height) });
     };
     const stop = () => setDragging(false);
@@ -125,23 +140,32 @@ function AdSizePreview({ form, image, onChange }) {
     setDragging(true);
   };
 
+  const slotStyle = {
+    width: `${form.display_width}%`,
+    maxWidth: form.max_width_px ? `${Number(form.max_width_px)}px` : undefined,
+    marginLeft: form.align === 'left' ? '0' : 'auto',
+    marginRight: form.align === 'right' ? '0' : 'auto',
+  };
   const imageStyle = { objectFit: form.image_fit };
   if (form.max_height !== '') imageStyle.height = `${Number(form.max_height) || 0}px`;
+  if (form.aspect_ratio && form.aspect_ratio !== 'auto') imageStyle.aspectRatio = form.aspect_ratio;
 
   return (
     <div className="ad-size-editor">
       <div className="ad-size-head">
         <strong>Live creative preview</strong>
         <span>
-          {form.display_width}% wide ·{' '}
+          {form.display_width}% wide
+          {form.max_width_px ? ` (max ${form.max_width_px}px)` : ''} ·{' '}
           {form.max_height === '' ? 'natural height' : `${form.max_height}px tall`}
+          {form.aspect_ratio && form.aspect_ratio !== 'auto' ? ` · ${form.aspect_ratio}` : ''}
         </span>
       </div>
       <div className="ad-preview-frame">
         <span className="ad-label">Advertisement</span>
         <div className="ad-preview-stage" ref={stageRef}>
           {image?.preview ? (
-            <div className="ad-preview-slot" style={{ width: `${form.display_width}%` }}>
+            <div className="ad-preview-slot" style={slotStyle}>
               <img src={image.preview} alt="" style={imageStyle} />
               <button
                 type="button"
@@ -160,13 +184,22 @@ function AdSizePreview({ form, image, onChange }) {
         {SIZE_PRESETS.map((preset) => {
           const active =
             Number(form.display_width) === preset.width &&
-            String(form.max_height) === String(preset.height);
+            String(form.max_height) === String(preset.height) &&
+            String(form.max_width_px || '') === String(preset.maxWidthPx || '') &&
+            (form.aspect_ratio || 'auto') === (preset.aspectRatio || 'auto');
           return (
             <button
               key={preset.label}
               type="button"
               className={`preset-btn ${active ? 'active' : ''}`}
-              onClick={() => onChange({ display_width: preset.width, max_height: preset.height })}
+              onClick={() =>
+                onChange({
+                  display_width: preset.width,
+                  max_height: preset.height,
+                  max_width_px: preset.maxWidthPx,
+                  aspect_ratio: preset.aspectRatio,
+                })
+              }
             >
               {preset.label}
             </button>
@@ -176,36 +209,104 @@ function AdSizePreview({ form, image, onChange }) {
       <div className="size-fields">
         <div className="field">
           <label htmlFor="ad-width">Width · {form.display_width}%</label>
-          <input
-            id="ad-width"
-            type="range"
-            min="25"
-            max="100"
-            step="5"
-            className="range"
-            value={form.display_width}
-            onChange={(event) => onChange({ display_width: Number(event.target.value) })}
-          />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input
+              id="ad-width"
+              type="range"
+              min="10"
+              max="100"
+              step="5"
+              className="range"
+              style={{ flex: 1 }}
+              value={form.display_width}
+              onChange={(event) => onChange({ display_width: Number(event.target.value) })}
+            />
+            <input
+              type="number"
+              min="10"
+              max="100"
+              aria-label="Exact width percentage"
+              className="input"
+              style={{ width: 72 }}
+              value={form.display_width}
+              onChange={(event) =>
+                onChange({ display_width: Math.min(100, Math.max(10, Number(event.target.value) || 100)) })
+              }
+            />
+          </div>
         </div>
         <div className="field">
           <label htmlFor="ad-height">
             Image height · {form.max_height === '' ? 'natural' : `${form.max_height}px`}
           </label>
-          <input
-            id="ad-height"
-            type="range"
-            min="40"
-            max="800"
-            step="10"
-            className="range"
-            value={form.max_height === '' ? 250 : Number(form.max_height)}
-            onChange={(event) => onChange({ max_height: event.target.value })}
-          />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input
+              id="ad-height"
+              type="range"
+              min="40"
+              max="1600"
+              step="10"
+              className="range"
+              style={{ flex: 1 }}
+              value={form.max_height === '' ? 250 : Number(form.max_height)}
+              onChange={(event) => onChange({ max_height: event.target.value })}
+            />
+            <input
+              type="number"
+              min="40"
+              max="1600"
+              placeholder="auto"
+              aria-label="Exact height in pixels"
+              className="input"
+              style={{ width: 82 }}
+              value={form.max_height}
+              onChange={(event) => onChange({ max_height: event.target.value })}
+            />
+          </div>
           <button type="button" className="link-btn" onClick={() => onChange({ max_height: '' })}>
             Use natural height
           </button>
         </div>
-        <div className="field span-2">
+        <div className="field">
+          <label htmlFor="ad-max-width-px">Max width (px, optional)</label>
+          <input
+            id="ad-max-width-px"
+            type="number"
+            min="120"
+            max="1600"
+            className="input"
+            placeholder="e.g. 300, 728, 970 (blank = full)"
+            value={form.max_width_px}
+            onChange={(event) => onChange({ max_width_px: event.target.value })}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="ad-aspect">Aspect ratio</label>
+          <select
+            id="ad-aspect"
+            className="select"
+            value={form.aspect_ratio || 'auto'}
+            onChange={(event) => onChange({ aspect_ratio: event.target.value })}
+          >
+            {ASPECT_RATIOS.map(([val, label]) => (
+              <option key={val} value={val}>{label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="ad-align">Alignment</label>
+          <select
+            id="ad-align"
+            className="select"
+            value={form.align || 'center'}
+            onChange={(event) => onChange({ align: event.target.value })}
+          >
+            <option value="left">Left</option>
+            <option value="center">Center</option>
+            <option value="right">Right</option>
+          </select>
+        </div>
+        <div className="field">
           <label htmlFor="ad-fit">Image fit</label>
           <select
             id="ad-fit"
@@ -216,10 +317,10 @@ function AdSizePreview({ form, image, onChange }) {
             <option value="contain">Contain — show full image (no crop)</option>
             <option value="cover">Cover — crop to fill</option>
           </select>
-          <span className="hint">
-            Drag the corner handle in the preview, or use the sliders, to adjust width and height live.
-          </span>
         </div>
+        <span className="hint span-2">
+          Drag the corner handle, pick a customer preset, or enter exact pixel dimensions (width, height, aspect ratio, and alignment).
+        </span>
       </div>
     </div>
   );
@@ -281,6 +382,9 @@ export default function Ads() {
       amount_paid: Number(ad.amount_paid) || 0,
       display_width: Number(ad.display_width) || 100,
       max_height: ad.max_height ? String(ad.max_height) : '',
+      max_width_px: ad.max_width_px ? String(ad.max_width_px) : '',
+      aspect_ratio: ad.aspect_ratio || 'auto',
+      align: ad.align || 'center',
       image_fit: ad.image_fit || 'contain',
       starts_at: toLocalInput(ad.starts_at),
       ends_at: toLocalInput(ad.ends_at),
@@ -347,8 +451,12 @@ export default function Ads() {
         return;
       }
     }
-    if (form.max_height !== '' && (Number(form.max_height) < 40 || Number(form.max_height) > 800)) {
-      setFormError('Max height must be between 40 and 800 pixels, or left empty.');
+    if (form.max_height !== '' && (Number(form.max_height) < 40 || Number(form.max_height) > 1600)) {
+      setFormError('Max height must be between 40 and 1600 pixels, or left empty.');
+      return;
+    }
+    if (form.max_width_px !== '' && (Number(form.max_width_px) < 120 || Number(form.max_width_px) > 1600)) {
+      setFormError('Max width must be between 120 and 1600 pixels, or left empty.');
       return;
     }
     if (form.destination_url.trim()) {
@@ -400,6 +508,9 @@ export default function Ads() {
         amount_paid: Number(form.amount_paid) || 0,
         display_width: Number(form.display_width) || 100,
         max_height: form.max_height === '' ? null : Number(form.max_height),
+        max_width_px: form.max_width_px === '' ? null : Number(form.max_width_px),
+        aspect_ratio: form.aspect_ratio || 'auto',
+        align: form.align || 'center',
         image_fit: form.image_fit,
         starts_at: toIso(form.starts_at),
         ends_at: toIso(form.ends_at),

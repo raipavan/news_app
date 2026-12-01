@@ -1,6 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, thumbnailUrl } from '../lib/api';
 import { useToast } from '../context/ToastContext';
+import { transliterateKannadaWord } from '../lib/kannadaInput';
+
+const FONT_FAMILIES = [
+  ['', 'Font: Default'],
+  ["'Noto Sans Kannada', sans-serif", 'Noto Sans Kannada'],
+  ["'Noto Serif', Georgia, serif", 'Noto Serif'],
+  ["'Inter', sans-serif", 'Inter'],
+  ['monospace', 'Monospace'],
+];
+
+const FONT_SIZES = [
+  ['', 'Size: Default'],
+  ['14px', 'Small (14px)'],
+  ['17px', 'Normal (17px)'],
+  ['20px', 'Medium (20px)'],
+  ['24px', 'Large (24px)'],
+  ['28px', 'XL (28px)'],
+];
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -78,6 +96,8 @@ export default function RichEditor({
   language = 'en',
   readOnly = false,
   library = [],
+  kannadaTyping = false,
+  onToggleKannadaTyping,
 }) {
   const { notify } = useToast();
   const ref = useRef(null);
@@ -284,10 +304,70 @@ export default function RichEditor({
     if (Array.from(event.dataTransfer?.types || []).includes('Files')) event.preventDefault();
   };
 
+  const applyInlineStyle = (styleProp, styleVal) => {
+    if (!ref.current || !styleVal) return;
+    restoreSelection();
+    const selection = window.getSelection();
+    if (!selection || !selection.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    if (!ref.current.contains(range.commonAncestorContainer)) return;
+    const span = document.createElement('span');
+    span.style[styleProp] = styleVal;
+    if (range.collapsed) {
+      span.appendChild(document.createTextNode('\u200B'));
+      range.insertNode(span);
+      const innerRange = document.createRange();
+      innerRange.setStart(span.firstChild, 1);
+      innerRange.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(innerRange);
+    } else {
+      const contents = range.extractContents();
+      span.appendChild(contents);
+      range.insertNode(span);
+      const nextRange = document.createRange();
+      nextRange.selectNodeContents(span);
+      selection.removeAllRanges();
+      selection.addRange(nextRange);
+    }
+    rememberSelection();
+    onChange(readContent());
+  };
+
   const handleKeyDown = (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       insertLink();
+      return;
+    }
+    if (kannadaTyping && !readOnly && [' ', 'Enter', ',', '.', '!', '?', ';', ':'].includes(event.key)) {
+      const selection = window.getSelection();
+      if (selection && selection.rangeCount) {
+        const range = selection.getRangeAt(0);
+        if (range.collapsed && range.startContainer.nodeType === Node.TEXT_NODE) {
+          const textNode = range.startContainer;
+          const offset = range.startOffset;
+          const before = textNode.textContent.slice(0, offset);
+          const match = before.match(/([A-Za-z]+)$/);
+          if (match) {
+            const kannada = transliterateKannadaWord(match[1]);
+            if (kannada !== match[1]) {
+              const startIdx = offset - match[1].length;
+              textNode.textContent =
+                textNode.textContent.slice(0, startIdx) +
+                kannada +
+                textNode.textContent.slice(offset);
+              const nextPos = startIdx + kannada.length;
+              const nextRange = document.createRange();
+              nextRange.setStart(textNode, nextPos);
+              nextRange.collapse(true);
+              selection.removeAllRanges();
+              selection.addRange(nextRange);
+              onChange(readContent());
+            }
+          }
+        }
+      }
     }
   };
 
@@ -374,6 +454,65 @@ export default function RichEditor({
                 </button>
               )
             )}
+            <span className="divider" aria-hidden="true" />
+            <select
+              aria-label="Font family"
+              title="Font family"
+              defaultValue=""
+              onMouseDown={rememberSelection}
+              onChange={(event) => {
+                applyInlineStyle('fontFamily', event.target.value);
+                event.target.value = '';
+              }}
+              style={{ height: 28, fontSize: 12, padding: '0 6px', borderRadius: 4, border: '1px solid var(--rule-strong)' }}
+            >
+              {FONT_FAMILIES.map(([val, label]) => (
+                <option key={label} value={val}>{label}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Font size"
+              title="Font size"
+              defaultValue=""
+              onMouseDown={rememberSelection}
+              onChange={(event) => {
+                applyInlineStyle('fontSize', event.target.value);
+                event.target.value = '';
+              }}
+              style={{ height: 28, fontSize: 12, padding: '0 6px', borderRadius: 4, border: '1px solid var(--rule-strong)' }}
+            >
+              {FONT_SIZES.map(([val, label]) => (
+                <option key={label} value={val}>{label}</option>
+              ))}
+            </select>
+            <label
+              title="Text color"
+              onMouseDown={rememberSelection}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, cursor: 'pointer', padding: '0 4px' }}
+            >
+              <span>A</span>
+              <input
+                type="color"
+                aria-label="Text color"
+                defaultValue="#111111"
+                onChange={(event) => applyInlineStyle('color', event.target.value)}
+                style={{ width: 22, height: 22, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer' }}
+              />
+            </label>
+            {onToggleKannadaTyping ? (
+              <>
+                <span className="divider" aria-hidden="true" />
+                <button
+                  type="button"
+                  className={kannadaTyping ? 'toolbar-accent' : ''}
+                  title="Toggle English-to-Kannada phonetic typing (press Space to convert)"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={onToggleKannadaTyping}
+                >
+                  {kannadaTyping ? 'ಕನ್ನಡ ON' : 'ಕನ್ನಡ OFF'}
+                </button>
+              </>
+            ) : null}
             <span className="divider" aria-hidden="true" />
             <button
               type="button"

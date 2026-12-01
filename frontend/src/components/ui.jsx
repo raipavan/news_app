@@ -31,16 +31,23 @@ function AdLink({ ad, wide = false, stacked = false }) {
   }, [ad?.id]);
 
   if (!ad) return null;
-  const width = Math.min(100, Math.max(25, Number(ad.display_width) || 100));
+  const width = Math.min(100, Math.max(10, Number(ad.display_width) || 100));
   const maxHeight = Number(ad.max_height) || null;
+  const maxWidthPx = Number(ad.max_width_px) || null;
+  const aspectRatio = ad.aspect_ratio && ad.aspect_ratio !== 'auto' ? ad.aspect_ratio : null;
+  const align = ['left', 'center', 'right'].includes(ad.align) ? ad.align : 'center';
   const slotStyle = { width: `${width}%` };
-  if (width < 100) {
-    slotStyle.marginLeft = 'auto';
-    slotStyle.marginRight = 'auto';
+  if (maxWidthPx) slotStyle.maxWidth = `${maxWidthPx}px`;
+  if (width < 100 || maxWidthPx) {
+    slotStyle.marginLeft = align === 'left' ? '0' : 'auto';
+    slotStyle.marginRight = align === 'right' ? '0' : 'auto';
   }
-  const imageStyle = maxHeight
-    ? { height: `${maxHeight}px`, objectFit: ad.image_fit === 'contain' ? 'contain' : 'cover' }
-    : undefined;
+  const imageStyle = {};
+  if (maxHeight) imageStyle.height = `${maxHeight}px`;
+  if (aspectRatio) imageStyle.aspectRatio = aspectRatio;
+  if (maxHeight || aspectRatio) {
+    imageStyle.objectFit = ad.image_fit === 'contain' ? 'contain' : 'cover';
+  }
   const clickHref = ad.click_url
     ? `${ad.click_url}${ad.click_url.includes('?') ? '&' : '?'}visitor_id=${encodeURIComponent(getVisitorId())}`
     : null;

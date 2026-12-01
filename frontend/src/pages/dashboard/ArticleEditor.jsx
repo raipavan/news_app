@@ -9,6 +9,7 @@ import { EmptyState, PageLoading } from '../../components/ui';
 import { GalleryUploader, ImageUploader } from '../../components/ImageUploader';
 import RichEditor from '../../components/RichEditor';
 import { formatDate, statusLabel, stripHtml } from '../../lib/format';
+import { transliterateTrailingWord } from '../../lib/kannadaInput';
 
 const LANGUAGES = [
   ['en', 'English'],
@@ -62,6 +63,28 @@ export default function ArticleEditor() {
   const [taluks, setTaluks] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [kannadaTyping, setKannadaTyping] = useState(() => language === 'kn');
+
+  useEffect(() => {
+    setKannadaTyping(language === 'kn');
+  }, [language]);
+
+  const handlePhoneticKeyDown = (field, event) => {
+    if (!kannadaTyping || locked) return;
+    if (![' ', 'Enter', ',', '.', '!', '?', ';', ':'].includes(event.key)) return;
+    const input = event.target;
+    const cursor = input.selectionStart ?? input.value.length;
+    const converted = transliterateTrailingWord(input.value, cursor);
+    if (!converted) return;
+    set(field, converted.text);
+    requestAnimationFrame(() => {
+      try {
+        input.setSelectionRange(converted.cursor, converted.cursor);
+      } catch {
+        /* ignore */
+      }
+    });
+  };
 
   const translation = article?.translations?.find((row) => row.language === language);
   const missingTranslation = Boolean(article) && !translation;
@@ -354,6 +377,22 @@ export default function ArticleEditor() {
                 })}
               </div>
 
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
+                <span className="hint" style={{ margin: 0 }}>
+                  {kannadaTyping
+                    ? 'ಕನ್ನಡ Phonetic Typing ON — type English + Space (e.g. namaskara → ನಮಸ್ಕಾರ)'
+                    : 'Enable ಕನ್ನಡ Typing to write in Kannada using an English keyboard.'}
+                </span>
+                <button
+                  type="button"
+                  className={`btn btn-xs ${kannadaTyping ? '' : 'btn-outline'}`}
+                  onClick={() => setKannadaTyping((v) => !v)}
+                  disabled={locked}
+                >
+                  {kannadaTyping ? 'ಕನ್ನಡ Typing: ON' : 'ಕನ್ನಡ Typing: OFF'}
+                </button>
+              </div>
+
               <div className="field">
                 <label htmlFor="headline">Headline</label>
                 <input
@@ -362,6 +401,7 @@ export default function ArticleEditor() {
                   value={form.headline}
                   maxLength={300}
                   disabled={locked}
+                  onKeyDown={(event) => handlePhoneticKeyDown('headline', event)}
                   onChange={(event) => set('headline', event.target.value)}
                   placeholder={language === 'kn' ? 'ಸುದ್ದಿಯ ಶೀರ್ಷಿಕೆ' : 'The headline readers will see'}
                 />
@@ -376,6 +416,7 @@ export default function ArticleEditor() {
                   maxLength={2000}
                   value={form.summary}
                   disabled={locked}
+                  onKeyDown={(event) => handlePhoneticKeyDown('summary', event)}
                   onChange={(event) => set('summary', event.target.value)}
                   placeholder="One or two sentences that explain why this matters."
                 />
@@ -390,6 +431,8 @@ export default function ArticleEditor() {
                   language={language}
                   readOnly={locked}
                   library={gallery}
+                  kannadaTyping={kannadaTyping}
+                  onToggleKannadaTyping={() => setKannadaTyping((v) => !v)}
                   placeholder={language === 'kn' ? 'ಕಥೆಯನ್ನು ಇಲ್ಲಿ ಬರೆಯಿರಿ…' : 'Write the story…'}
                 />
                 <div className="editor-meta-row">

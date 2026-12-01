@@ -244,13 +244,27 @@ function ticker(items, lang) {
 
 function adMarkup(ad, lang) {
   if (!ad) return '';
-  const width = Math.min(100, Math.max(25, Number(ad.display_width) || 100));
+  const width = Math.min(100, Math.max(10, Number(ad.display_width) || 100));
   const maxHeight = Number(ad.max_height) || null;
+  const maxWidthPx = Number(ad.max_width_px) || null;
+  const aspectRatio = ad.aspect_ratio && ad.aspect_ratio !== 'auto' ? ad.aspect_ratio : null;
+  const align = ['left', 'center', 'right'].includes(ad.align) ? ad.align : 'center';
   const fit = ad.image_fit === 'contain' ? 'contain' : 'cover';
-  const wrapStyle = `width:${width}%${width < 100 ? ';margin-left:auto;margin-right:auto' : ''}`;
-  const imgStyle = maxHeight
-    ? ` style="height:${maxHeight}px;object-fit:${fit}"`
-    : '';
+  const marginCss =
+    align === 'left'
+      ? 'margin-left:0;margin-right:auto'
+      : align === 'right'
+        ? 'margin-left:auto;margin-right:0'
+        : 'margin-left:auto;margin-right:auto';
+  const wrapParts = [`width:${width}%`];
+  if (maxWidthPx) wrapParts.push(`max-width:${maxWidthPx}px`);
+  if (width < 100 || maxWidthPx) wrapParts.push(marginCss);
+  const wrapStyle = wrapParts.join(';');
+  const imgParts = [];
+  if (maxHeight) imgParts.push(`height:${maxHeight}px`);
+  if (aspectRatio) imgParts.push(`aspect-ratio:${aspectRatio}`);
+  if (maxHeight || aspectRatio) imgParts.push(`object-fit:${fit}`);
+  const imgStyle = imgParts.length ? ` style="${imgParts.join(';')}"` : '';
   const imgMarkup = `<img src="${escapeHtml(ad.image?.optimized || '')}" alt="${escapeHtml(ad.title)}" loading="lazy"${imgStyle} />`;
   return `
   <div class="ad-slot" data-ad-id="${escapeHtml(ad.id)}" style="${wrapStyle}">

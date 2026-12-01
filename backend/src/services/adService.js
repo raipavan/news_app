@@ -42,7 +42,7 @@ async function activeAds(placements, options = {}) {
        SELECT a.id, a.title, a.advertiser_name, a.image_id, a.placement,
               a.destination_url, a.is_sponsored, a.created_at,
               a.target_category_id, a.target_district_id, a.target_path,
-              a.display_width, a.max_height, a.image_fit
+              a.display_width, a.max_height, a.image_fit, a.max_width_px, a.aspect_ratio, a.align
          FROM advertisements a
         WHERE a.status = 'active'
           AND (a.starts_at IS NULL OR a.starts_at <= NOW())
@@ -67,7 +67,7 @@ async function activeAds(placements, options = {}) {
        SELECT a.id, a.title, a.advertiser_name, a.image_id, o.placement,
               COALESCE(o.destination_url, a.destination_url), a.is_sponsored, a.created_at,
               a.target_category_id, a.target_district_id, a.target_path,
-              a.display_width, a.max_height, a.image_fit
+              a.display_width, a.max_height, a.image_fit, a.max_width_px, a.aspect_ratio, a.align
          FROM advertisements a
          JOIN advertisement_overrides o ON o.advertisement_id = a.id
         WHERE a.status = 'active'
@@ -87,7 +87,7 @@ async function activeAds(placements, options = {}) {
      )
      SELECT id, title, advertiser_name, image_id, placement, destination_url, is_sponsored,
             target_category_id, target_district_id, target_path,
-            display_width, max_height, image_fit,
+            display_width, max_height, image_fit, max_width_px, aspect_ratio, align,
             (target_category_id IS NOT NULL OR target_district_id IS NOT NULL OR target_path IS NOT NULL) AS targeted
        FROM candidates
       ORDER BY targeted DESC, created_at DESC`,
@@ -111,6 +111,9 @@ async function activeAds(placements, options = {}) {
       target_path: ad.target_path,
       display_width: ad.display_width,
       max_height: ad.max_height,
+      max_width_px: ad.max_width_px || null,
+      aspect_ratio: ad.aspect_ratio || 'auto',
+      align: ad.align || 'center',
       image_fit: ad.image_fit,
       image: ad.image_id
         ? { optimized: imageUrl(ad.image_id, 'optimized'), thumb: imageUrl(ad.image_id, 'thumb') }

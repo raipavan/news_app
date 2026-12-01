@@ -529,8 +529,11 @@ const adBaseSchema = z.object({
   status: z.enum(['draft', 'active', 'paused', 'expired']).optional().default('draft'),
   is_sponsored: z.boolean().optional().default(false),
   amount_paid: z.coerce.number().min(0).optional().default(0),
-  display_width: z.coerce.number().int().min(25).max(100).optional().default(100),
-  max_height: z.coerce.number().int().min(40).max(800).optional().nullable(),
+  display_width: z.coerce.number().int().min(10).max(100).optional().default(100),
+  max_height: z.coerce.number().int().min(40).max(1600).optional().nullable(),
+  max_width_px: z.coerce.number().int().min(120).max(1600).optional().nullable(),
+  aspect_ratio: z.enum(['auto', '16/9', '4/3', '1/1', '4/5', '9/16', '21/9']).optional().default('auto'),
+  align: z.enum(['left', 'center', 'right']).optional().default('center'),
   image_fit: z.enum(['cover', 'contain']).optional().default('contain'),
   starts_at: z.string().datetime().optional().nullable(),
   ends_at: z.string().datetime().optional().nullable(),
@@ -573,8 +576,9 @@ const createAd = asyncHandler(async (req, res) => {
     const { rows } = await client.query(
       `INSERT INTO advertisements(title, advertiser_name, image_id, destination_url, placement,
           status, is_sponsored, amount_paid, display_width, max_height, image_fit,
-          starts_at, ends_at, target_category_id, target_district_id, target_path)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
+          starts_at, ends_at, target_category_id, target_district_id, target_path,
+          max_width_px, aspect_ratio, align)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING *`,
       [
         cleanText(data.title, 200),
         data.advertiser_name || null,
@@ -592,6 +596,9 @@ const createAd = asyncHandler(async (req, res) => {
         data.target_category_id || null,
         data.target_district_id || null,
         data.target_path || null,
+        data.max_width_px || null,
+        data.aspect_ratio || 'auto',
+        data.align || 'center',
       ]
     );
     await insertOverrides(client, rows[0].id, data.overrides);
@@ -623,6 +630,9 @@ const updateAd = asyncHandler(async (req, res) => {
     amount_paid: data.amount_paid === undefined ? existing.amount_paid : data.amount_paid,
     display_width: data.display_width === undefined ? existing.display_width : data.display_width,
     max_height: data.max_height === undefined ? existing.max_height : data.max_height,
+    max_width_px: data.max_width_px === undefined ? existing.max_width_px : data.max_width_px,
+    aspect_ratio: data.aspect_ratio === undefined ? existing.aspect_ratio : data.aspect_ratio,
+    align: data.align === undefined ? existing.align : data.align,
     image_fit: data.image_fit === undefined ? existing.image_fit : data.image_fit,
     starts_at: data.starts_at === undefined ? existing.starts_at : data.starts_at,
     ends_at: data.ends_at === undefined ? existing.ends_at : data.ends_at,
@@ -640,8 +650,9 @@ const updateAd = asyncHandler(async (req, res) => {
       `UPDATE advertisements SET title=$1, advertiser_name=$2, image_id=$3, destination_url=$4,
               placement=$5, status=$6, is_sponsored=$7, amount_paid=$8, display_width=$9,
               max_height=$10, image_fit=$11, starts_at=$12, ends_at=$13,
-              target_category_id=$14, target_district_id=$15, target_path=$16, updated_at=NOW()
-        WHERE id=$17 RETURNING *`,
+              target_category_id=$14, target_district_id=$15, target_path=$16,
+              max_width_px=$17, aspect_ratio=$18, align=$19, updated_at=NOW()
+        WHERE id=$20 RETURNING *`,
       [
         cleanText(merged.title, 200),
         merged.advertiser_name,
@@ -659,6 +670,9 @@ const updateAd = asyncHandler(async (req, res) => {
         merged.target_category_id,
         merged.target_district_id,
         merged.target_path,
+        merged.max_width_px || null,
+        merged.aspect_ratio || 'auto',
+        merged.align || 'center',
         req.params.id,
       ]
     );
