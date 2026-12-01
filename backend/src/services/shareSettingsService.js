@@ -24,10 +24,13 @@ function normalizeWhatsappUrl(value) {
 
 async function loadShareSettings(db = { query }) {
   const res = await db.query('SELECT value FROM settings WHERE key = $1', [SHARE_SETTINGS_KEY]);
+  const raw = res.rows[0]?.value;
   let stored = {};
-  if (res.rows[0]?.value) {
+  if (raw && typeof raw === 'object') {
+    stored = raw;
+  } else if (typeof raw === 'string') {
     try {
-      stored = JSON.parse(res.rows[0].value);
+      stored = JSON.parse(raw);
     } catch {
       stored = {};
     }
@@ -51,8 +54,8 @@ async function updateShareSettings({ whatsappGroupUrl, includeSummaryInShare }, 
   };
   await db.query(
     `INSERT INTO settings(key, value)
-     VALUES ($1, $2)
-     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+     VALUES ($1, $2::jsonb)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
     [SHARE_SETTINGS_KEY, JSON.stringify(next)]
   );
   return next;

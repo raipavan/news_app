@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { formatWhatsAppShareText } = require('../src/services/shareSettingsService');
+const { formatWhatsAppShareText, loadShareSettings, updateShareSettings } = require('../src/services/shareSettingsService');
 const { renderArticlePage } = require('../src/services/ssr');
 
 test('formatWhatsAppShareText formats headline, URL, and WhatsApp group link', () => {
@@ -85,4 +85,41 @@ test('renderArticlePage renders Open Graph dimensions and formatted wa.me share 
   assert.match(html, /class="share-btn wa"[^>]*><svg/);
   assert.ok(!html.includes('id="comments"'));
   assert.ok(!html.includes('id="comment-form"'));
+});
+
+test('loadShareSettings and updateShareSettings handle JSONB objects without updated_at column', async () => {
+  const queries = [];
+  const fakeDb = {
+    query: async (sql, params) => {
+      queries.push({ sql, params });
+      if (sql.startsWith('SELECT')) {
+        return {
+          rows: [
+            {
+              value: {
+                whatsappGroupUrl: 'https://chat.whatsapp.com/ExistingGroup',
+                includeSummaryInShare: true,
+              },
+            },
+          ],
+        };
+      }
+      return { rows: [] };
+    },
+  };
+
+  const loaded = await loadShareSettings(fakeDb);
+  assert.equal(loaded.whatsappGroupUrl, 'https://chat.whatsapp.com/ExistingGroup');
+  assert.equal(loaded.includeSummaryInShare, true);
+
+  const updated = await updateShareSettings(
+    { whatsappGroupUrl: 'https://chat.whatsapp.com/NewGroup', includeSummaryInShare: false },
+    fakeDb
+  );
+  assert.equal(updated.whatsappGroupUrl, 'https://chat.whatsapp.com/NewGroup');
+  assert.equal(updated.includeSummaryInShare, false);
+
+  const upsertSql = queries.find((q) => q.sql.includes('INSERT INTO settings'))?.sql || '';
+  assert.ok(!upsertSql.includes('updated_at'));
+  assert.ok(upsertSql.includes('$2::jsonb'));
 });
