@@ -259,6 +259,51 @@ export default function PublicLayout() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (
+      location.pathname.startsWith('/login') ||
+      location.pathname.startsWith('/forgot-password') ||
+      location.pathname.startsWith('/reset-password')
+    ) {
+      document.body.classList.remove('no-copy');
+      return undefined;
+    }
+
+    document.body.classList.add('no-copy');
+    const isEditable = (target) =>
+      Boolean(target?.closest?.('input, textarea, [contenteditable="true"]'));
+
+    const block = (event) => {
+      if (isEditable(event.target)) return;
+      event.preventDefault();
+    };
+
+    const blockKeys = (event) => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      if (isEditable(event.target)) return;
+      if (['c', 'x', 'a', 's', 'u'].includes(event.key.toLowerCase())) {
+        event.preventDefault();
+      }
+    };
+
+    document.addEventListener('copy', block);
+    document.addEventListener('cut', block);
+    document.addEventListener('contextmenu', block);
+    document.addEventListener('dragstart', block);
+    document.addEventListener('selectstart', block);
+    document.addEventListener('keydown', blockKeys);
+
+    return () => {
+      document.body.classList.remove('no-copy');
+      document.removeEventListener('copy', block);
+      document.removeEventListener('cut', block);
+      document.removeEventListener('contextmenu', block);
+      document.removeEventListener('dragstart', block);
+      document.removeEventListener('selectstart', block);
+      document.removeEventListener('keydown', blockKeys);
+    };
+  }, [location.pathname]);
+
   const categories = categoriesData?.items || [];
   const districts = districtsData?.items || [];
   const pageAds = adsData?.items || [];

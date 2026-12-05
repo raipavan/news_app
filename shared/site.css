@@ -54,6 +54,28 @@ body {
 html[lang="kn"] body,
 .lang-kn { font-family: var(--font-kannada); }
 
+body.no-copy {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body.no-copy input,
+body.no-copy textarea,
+body.no-copy [contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+}
+
+body.no-copy img {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
 img { max-width: 100%; display: block; }
 
 a { color: inherit; text-decoration: none; }

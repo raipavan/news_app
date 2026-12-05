@@ -83,6 +83,7 @@ test('renderArticlePage renders Open Graph dimensions and formatted wa.me share 
   );
   assert.ok(html.includes(`https://wa.me/?text=${expectedText}`));
   assert.match(html, /class="share-btn wa"[^>]*><svg/);
+  assert.match(html, /<body class="no-copy">/);
   assert.ok(!html.includes('id="comments"'));
   assert.ok(!html.includes('id="comment-form"'));
 });

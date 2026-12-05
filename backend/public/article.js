@@ -214,6 +214,8 @@
     link.addEventListener('click', () => recordShare(link.dataset.share || 'other'));
   });
 
+  let allowProgrammaticCopy = false;
+
   document.querySelectorAll('[data-copy]').forEach((button) => {
     button.addEventListener('click', async () => {
       const url = button.dataset.copy || window.location.href;
@@ -224,8 +226,13 @@
         temp.value = url;
         document.body.appendChild(temp);
         temp.select();
-        document.execCommand('copy');
-        temp.remove();
+        allowProgrammaticCopy = true;
+        try {
+          document.execCommand('copy');
+        } finally {
+          allowProgrammaticCopy = false;
+          temp.remove();
+        }
       }
       toast(isKn ? 'ಲಿಂಕ್ ನಕಲಾಗಿದೆ' : 'Link copied');
       recordShare('copy');
@@ -242,12 +249,54 @@
         temp.value = text;
         document.body.appendChild(temp);
         temp.select();
-        document.execCommand('copy');
-        temp.remove();
+        allowProgrammaticCopy = true;
+        try {
+          document.execCommand('copy');
+        } finally {
+          allowProgrammaticCopy = false;
+          temp.remove();
+        }
       }
       toast(isKn ? 'ವಾಟ್ಸಾಪ್ ಪೋಸ್ಟ್ ನಕಲಾಗಿದೆ' : 'WhatsApp post copied');
       recordShare('whatsapp');
     });
+  });
+
+  // ---- Copy & selection protection ----
+  const isEditableTarget = (target) =>
+    Boolean(target?.closest?.('input, textarea, [contenteditable="true"]'));
+
+  document.addEventListener('copy', (event) => {
+    if (allowProgrammaticCopy || isEditableTarget(event.target)) return;
+    event.preventDefault();
+  });
+
+  document.addEventListener('cut', (event) => {
+    if (isEditableTarget(event.target)) return;
+    event.preventDefault();
+  });
+
+  document.addEventListener('contextmenu', (event) => {
+    if (isEditableTarget(event.target)) return;
+    event.preventDefault();
+  });
+
+  document.addEventListener('dragstart', (event) => {
+    if (isEditableTarget(event.target)) return;
+    event.preventDefault();
+  });
+
+  document.addEventListener('selectstart', (event) => {
+    if (isEditableTarget(event.target)) return;
+    event.preventDefault();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (!(event.ctrlKey || event.metaKey)) return;
+    if (isEditableTarget(event.target)) return;
+    if (['c', 'x', 'a', 's', 'u'].includes(event.key.toLowerCase())) {
+      event.preventDefault();
+    }
   });
 
   // ---- Report modal ----

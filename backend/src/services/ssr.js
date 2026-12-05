@@ -398,7 +398,7 @@ function pageShell({ lang, base, title, description, canonical, ogImage, ogImage
   <link rel="stylesheet" href="/static/site.css" />
   ${extraHead}
 </head>
-<body>
+<body class="no-copy">
   <a class="skip-link" href="#main">Skip to content</a>
   ${header({ lang, categories, base, alternates, selfUrl })}
   ${ticker(tickerItems || [], lang)}
