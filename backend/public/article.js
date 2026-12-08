@@ -115,19 +115,7 @@
   }
 
   // ---- View tracking ----
-  request(`/articles/${articleId}/view`, { method: 'POST', body: { visitor_id: visitorId } })
-    .then((data) => {
-      if (data && typeof data.view_count === 'number') {
-        setText('view-count', `${data.view_count.toLocaleString('en-IN')} ${isKn ? 'ವೀಕ್ಷಣೆಗಳು' : 'views'}`);
-      } else if (data && data.buffered && data.counted) {
-        const el = document.getElementById('view-count');
-        const current = el ? parseInt(el.textContent.replace(/[^\d]/g, ''), 10) : NaN;
-        if (Number.isFinite(current)) {
-          setText('view-count', `${(current + 1).toLocaleString('en-IN')} ${isKn ? 'ವೀಕ್ಷಣೆಗಳು' : 'views'}`);
-        }
-      }
-    })
-    .catch(() => {});
+  request(`/articles/${articleId}/view`, { method: 'POST', body: { visitor_id: visitorId } }).catch(() => {});
 
   // ---- Engagement state ----
   let engagement = { likes: 0, comments: 0, shares: 0, liked: false, bookmarked: false };

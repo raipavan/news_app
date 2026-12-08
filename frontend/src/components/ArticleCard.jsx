@@ -48,12 +48,6 @@ export default function ArticleCard({ item, showSummary = true }) {
             <Link to={`/district/${item.district.slug}`}>{item.district.name}</Link>
           </>
         ) : null}
-        {item.view_count ? (
-          <>
-            <span className="sep">·</span>
-            <span>{item.view_count.toLocaleString('en-IN')} {t('views')}</span>
-          </>
-        ) : null}
       </div>
     </article>
   );
@@ -75,8 +69,6 @@ export function HeroMini({ item }) {
         </h3>
         <div className="meta">
           <span>{formatDate(item.published_at, item.language)}</span>
-          <span className="sep">·</span>
-          <span>{item.view_count.toLocaleString('en-IN')} {t('views')}</span>
         </div>
       </div>
       <a href={item.url} aria-hidden="true" tabIndex={-1}>

@@ -458,7 +458,7 @@ p { margin: 0 0 1em; }
   font-size: 9px; letter-spacing: 0.14em; padding: 3px 7px; text-transform: uppercase;
 }
 .ad-wide { margin: 26px 0; }
-.ad-stack { display: grid; gap: 12px; }
+.ad-stack { display: grid; gap: 24px; }
 .ad-stack-wide { margin: 26px 0; }
 .ad-stack .ad-slot { margin: 0; }
 
@@ -470,14 +470,14 @@ p { margin: 0 0 1em; }
 .global-top-ad { margin: 16px 0 22px; }
 .global-bottom-ad { margin: 34px 0 0; }
 .global-top-ad .ad-slot + .ad-slot,
-.global-bottom-ad .ad-slot + .ad-slot { margin-top: 12px; }
+.global-bottom-ad .ad-slot + .ad-slot { margin-top: 24px; }
 .page-bottom-ad { margin-top: 34px; }
 .footer-ad { margin: 30px auto 4px; }
 .article-inline-ad .ad-slot + .ad-slot,
 .article-inline-second-ad .ad-slot + .ad-slot,
 .article-before-comments-ad .ad-slot + .ad-slot,
 .article-bottom-ad .ad-slot + .ad-slot,
-.footer-ad .ad-slot + .ad-slot { margin-top: 12px; }
+.footer-ad .ad-slot + .ad-slot { margin-top: 24px; }
 
 /* District strip */
 .district-strip { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0; scrollbar-width: none; }
@@ -563,8 +563,8 @@ html[lang="kn"] .article-summary { font-family: var(--font-kannada); font-size: 
 .article-figure figcaption { font-size: 12px; color: var(--muted); padding: 8px 0 0; border-bottom: 1px solid var(--rule); padding-bottom: 12px; }
 
 .article-banner-ad { margin: 4px 0 20px; }
-.article-banner-ad .ad-slot + .ad-slot { margin-top: 12px; }
-.article-side .sidebar-ad-stack .ad-slot + .ad-slot { margin-top: 12px; }
+.article-banner-ad .ad-slot + .ad-slot { margin-top: 24px; }
+.article-side .sidebar-ad-stack .ad-slot + .ad-slot { margin-top: 24px; }
 
 .article-body {
   font-family: var(--font-serif); font-size: 18px; line-height: 1.75;

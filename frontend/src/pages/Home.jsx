@@ -38,8 +38,6 @@ function HeroLead({ item }) {
         <span>{item.author_name ? `${t('by')} ${item.author_name}` : ''}</span>
         <span className="sep">·</span>
         <span>{formatDate(item.published_at, item.language)}</span>
-        <span className="sep">·</span>
-        <span>{item.view_count.toLocaleString('en-IN')} {t('views')}</span>
       </div>
     </article>
   );
@@ -155,8 +153,6 @@ export default function Home() {
                     <a href={item.url}>{item.headline}</a>
                     <div className="meta">
                       <span>{item.category?.name}</span>
-                      <span className="sep">·</span>
-                      <span>{item.view_count.toLocaleString('en-IN')} {t('views')}</span>
                     </div>
                   </li>
                 ))}

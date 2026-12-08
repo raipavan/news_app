@@ -86,6 +86,7 @@ test('renderArticlePage renders Open Graph dimensions and formatted wa.me share 
   assert.match(html, /<body class="no-copy">/);
   assert.ok(!html.includes('id="comments"'));
   assert.ok(!html.includes('id="comment-form"'));
+  assert.ok(!html.includes('id="view-count"'));
 });
 
 test('loadShareSettings and updateShareSettings handle JSONB objects without updated_at column', async () => {

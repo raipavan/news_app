@@ -526,8 +526,6 @@ function renderArticlePage(article, {
                 <span class="sep">•</span>
                 <span>${readingTime(article.content, lang)} ${escapeHtml(labels.readTime)}</span>
                 ${districtName ? `<span class="sep">•</span><a href="/district/${encodeURIComponent(article.district_slug)}?lang=${lang}" style="color:var(--muted);">${escapeHtml(districtName)}</a>` : ''}
-                <span class="sep">•</span>
-                <span id="view-count">${Number(article.view_count || 0).toLocaleString('en-IN')} ${escapeHtml(labels.views)}</span>
               </div>
               ${shareButtons({ lang, headline: article.headline, summary: article.summary, url, shareSettings })}
             </div>
