@@ -79,4 +79,23 @@ describe('Technical SEO & Crawlability', () => {
     assert.ok(html.includes('href="/district/dakshina-kannada"'));
     assert.ok(html.includes('href="/latest"'));
   });
+
+  it('allows Googlebot access to /api/v1/public/ and /api/v1/images/ in robots.txt', async () => {
+    const server = http.createServer(app);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address();
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/robots.txt`);
+      assert.equal(res.status, 200);
+      assert.ok((res.headers.get('content-type') || '').includes('text/plain'));
+      const body = await res.text();
+      assert.ok(body.includes('Allow: /api/v1/public/'));
+      assert.ok(body.includes('Allow: /api/v1/images/'));
+      assert.ok(body.includes('Disallow: /api/'));
+      assert.ok(body.includes('/sitemap.xml'));
+      assert.ok(body.includes('/news-sitemap.xml'));
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
 });

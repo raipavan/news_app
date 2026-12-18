@@ -227,6 +227,8 @@ const robots = asyncHandler(async (req, res) => {
     .type('text/plain')
     .send(`User-agent: *
 Allow: /
+Allow: /api/v1/public/
+Allow: /api/v1/images/
 Disallow: /api/
 Disallow: /dashboard
 Disallow: /admin/
