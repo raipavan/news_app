@@ -118,6 +118,8 @@ app.get('/sitemap.xml', ssrController.sitemap);
 app.get('/news-sitemap.xml', ssrController.newsSitemap);
 app.get('/robots.txt', ssrController.robots);
 
+app.get('/', ssrController.homePage);
+
 const indexFile = path.join(distDir, 'index.html');
 app.use(express.static(distDir, { index: false, maxAge: '1h' }));
 app.get('*', (req, res, next) => {

@@ -6,6 +6,7 @@ const http = require('node:http');
 
 const app = require('../src/app');
 const { renderArticlePage } = require('../src/services/ssr');
+const { buildHomeFallbackHtml } = require('../src/controllers/ssrController');
 
 describe('Technical SEO & Crawlability', () => {
   it('handles HEAD / without returning 404', async () => {
@@ -56,5 +57,26 @@ describe('Technical SEO & Crawlability', () => {
     assert.equal(parsed['@graph'][0]['@type'], 'WebSite');
     assert.equal(parsed['@graph'][0].name, 'Taja News Suddi');
     assert.equal(parsed['@graph'][1]['@type'], 'NewsMediaOrganization');
+  });
+
+  it('renders semantic SSR homepage fallback markup with headlines, categories, and districts', () => {
+    const html = buildHomeFallbackHtml({
+      knStories: [
+        { url: '/kn/news/puttur-news', headline: 'ಪುತ್ತೂರು ಸುದ್ದಿ <test>', summary: 'ವಿವರ ಸಾರಾಂಶ' },
+      ],
+      enStories: [
+        { url: '/en/news/bengaluru-news', headline: 'Bengaluru Update', summary: 'Summary line' },
+      ],
+      categories: [{ slug: 'karnataka', name: 'ಕರ್ನಾಟಕ' }],
+      districts: [{ slug: 'dakshina-kannada', name: 'ದಕ್ಷಿಣ ಕನ್ನಡ' }],
+    });
+
+    assert.ok(html.includes('<h1>Taja News Suddi'));
+    assert.ok(html.includes('href="/kn/news/puttur-news"'));
+    assert.ok(html.includes('ಪುತ್ತೂರು ಸುದ್ದಿ &lt;test&gt;'));
+    assert.ok(html.includes('href="/en/news/bengaluru-news"'));
+    assert.ok(html.includes('href="/category/karnataka"'));
+    assert.ok(html.includes('href="/district/dakshina-kannada"'));
+    assert.ok(html.includes('href="/latest"'));
   });
 });

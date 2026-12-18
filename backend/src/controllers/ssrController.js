@@ -1,9 +1,18 @@
+const fs = require('fs');
+const path = require('path');
 const { query } = require('../db');
 const { asyncHandler } = require('../utils/errors');
-const { getPublicArticleBySlug, getPublicCategories, listCards } = require('../services/articleService');
+const {
+  getPublicArticleBySlug,
+  getPublicCategories,
+  getPublicDistricts,
+  listCards,
+} = require('../services/articleService');
 const { activeAds } = require('../services/adService');
 const { renderArticlePage, renderNotFound, baseUrl } = require('../services/ssr');
 const { loadShareSettings } = require('../services/shareSettingsService');
+
+const DIST_INDEX = path.join(__dirname, '..', '..', '..', 'frontend', 'dist', 'index.html');
 
 const LANGS = ['kn', 'en'];
 
@@ -229,4 +238,77 @@ Sitemap: ${base}/news-sitemap.xml
 `);
 });
 
-module.exports = { articlePage, sitemap, newsSitemap, robots };
+function htmlEscape(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildHomeFallbackHtml({ knStories = [], enStories = [], categories = [], districts = [] } = {}) {
+  const allStories = [...knStories, ...enStories];
+  const categoryLinks = categories
+    .map((c) => `<a href="/category/${encodeURIComponent(c.slug)}">${htmlEscape(c.name)}</a>`)
+    .join(' · ');
+  const districtLinks = districts
+    .map((d) => `<a href="/district/${encodeURIComponent(d.slug)}">${htmlEscape(d.name)}</a>`)
+    .join(' · ');
+  const storyArticles = allStories
+    .map(
+      (item) => `<article>
+        <h2><a href="${htmlEscape(item.url)}">${htmlEscape(item.headline)}</a></h2>
+        ${item.summary ? `<p>${htmlEscape(item.summary)}</p>` : ''}
+      </article>`
+    )
+    .join('\n');
+
+  return `<div class="page"><div class="container">
+    <header>
+      <h1>Taja News Suddi — ತಾಜಾ ನ್ಯೂಸ್ ಸುದ್ದಿ (Thaja Suddi)</h1>
+      <p>Independent Kannada &amp; English news from Bengaluru, Dakshina Kannada, and across Karnataka.</p>
+      <nav aria-label="Primary navigation">
+        <a href="/latest">Latest News / ಇತ್ತೀಚಿನ ಸುದ್ದಿ</a>
+        ${categoryLinks ? ` · ${categoryLinks}` : ''}
+      </nav>
+    </header>
+    <main>
+      ${storyArticles || '<p>Verified Karnataka news in Kannada and English.</p>'}
+      ${districtLinks ? `<section aria-label="Districts"><h3>Districts</h3><p>${districtLinks}</p></section>` : ''}
+    </main>
+    <footer>
+      <a href="/about">About</a> ·
+      <a href="/editorial-policy">Editorial Policy</a> ·
+      <a href="/privacy-policy">Privacy Policy</a> ·
+      <a href="/terms">Terms</a> ·
+      <a href="/corrections">Corrections</a>
+    </footer>
+  </div></div>`;
+}
+
+const homePage = asyncHandler(async (req, res) => {
+  if (!fs.existsSync(DIST_INDEX)) {
+    return res
+      .status(503)
+      .type('text/plain')
+      .send('Frontend build not found. Run "npm run build" and restart the server.');
+  }
+
+  const [template, knStories, enStories, categories, districts] = await Promise.all([
+    fs.promises.readFile(DIST_INDEX, 'utf8'),
+    listCards({ lang: 'kn', limit: 12 }).catch(() => []),
+    listCards({ lang: 'en', limit: 6 }).catch(() => []),
+    getPublicCategories('kn').catch(() => []),
+    getPublicDistricts('kn').catch(() => []),
+  ]);
+
+  const fallbackHtml = buildHomeFallbackHtml({ knStories, enStories, categories, districts });
+  const html = template.replace('<div id="root"></div>', `<div id="root">${fallbackHtml}</div>`);
+
+  res.set('Cache-Control', 'no-cache');
+  res.set('CDN-Cache-Control', 'public, max-age=120, stale-while-revalidate=300, stale-if-error=86400');
+  return res.type('html').send(html);
+});
+
+module.exports = { articlePage, sitemap, newsSitemap, robots, homePage, buildHomeFallbackHtml };
