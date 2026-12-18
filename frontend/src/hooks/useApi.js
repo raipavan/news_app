@@ -47,6 +47,14 @@ export function useApi(path, { enabled = true, deps = [], initialData = null } =
 
 export function useDocumentTitle(title, { brand = true } = {}) {
   useEffect(() => {
-    if (title) document.title = brand ? `${title} · Thaja Suddi` : title;
+    if (title) document.title = brand ? `${title} · Taja News Suddi` : title;
+    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    let link = document.querySelector('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.setAttribute('rel', 'canonical');
+      document.head.appendChild(link);
+    }
+    link.setAttribute('href', canonicalUrl);
   }, [title, brand]);
 }

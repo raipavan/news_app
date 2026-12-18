@@ -25,6 +25,22 @@ const app = express();
 app.set('trust proxy', env.trustProxy);
 app.disable('x-powered-by');
 
+if (env.isProd && env.publicBaseUrl) {
+  try {
+    const parsedCanonical = new URL(env.publicBaseUrl);
+    const canonicalOrigin = parsedCanonical.origin;
+    const wwwHost = `www.${parsedCanonical.hostname.replace(/^www\./i, '').toLowerCase()}`;
+    app.use((req, res, next) => {
+      if (req.path !== '/health' && req.hostname && req.hostname.toLowerCase() === wwwHost) {
+        return res.redirect(301, `${canonicalOrigin}${req.originalUrl}`);
+      }
+      return next();
+    });
+  } catch {
+    // Ignore malformed PUBLIC_BASE_URL
+  }
+}
+
 app.use(
   helmet({
     contentSecurityPolicy: false,
@@ -99,12 +115,13 @@ app.use('/api', (req, res, next) => next(new ApiError(404, 'API endpoint not fou
 
 app.get('/:lang(kn|en)/news/:slug', ssrController.articlePage);
 app.get('/sitemap.xml', ssrController.sitemap);
+app.get('/news-sitemap.xml', ssrController.newsSitemap);
 app.get('/robots.txt', ssrController.robots);
 
 const indexFile = path.join(distDir, 'index.html');
 app.use(express.static(distDir, { index: false, maxAge: '1h' }));
 app.get('*', (req, res, next) => {
-  if (req.method !== 'GET') return next(new ApiError(404, 'Not found', 'NOT_FOUND'));
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next(new ApiError(404, 'Not found', 'NOT_FOUND'));
   if (!fs.existsSync(indexFile)) {
     return res
       .status(503)

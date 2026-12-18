@@ -112,6 +112,7 @@ async function purgeArticle({ translations = [], categorySlug = null, districtSl
     '/api/v1/public/trending?lang=en',
     '/api/v1/public/trending?lang=kn',
     '/sitemap.xml',
+    '/news-sitemap.xml',
   ];
 
   for (const t of translations || []) {

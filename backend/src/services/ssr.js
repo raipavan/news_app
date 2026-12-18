@@ -178,8 +178,9 @@ function header({ lang, categories, activeSlug, q = '', base, alternates = [], s
     <div class="container">
       <span>${escapeHtml(formatDay(new Date(), lang))} <span class="dot">•</span> Bengaluru, Karnataka</span>
       <div class="header-top-right">
-        <a href="/policies/editorial">Editorial standards</a>
-        <a href="/policies/grievance">Grievance</a>
+        <a href="/about">About</a>
+        <a href="/editorial-policy">Editorial standards</a>
+        <a href="/corrections">Corrections</a>
         <a class="staff-only" href="/dashboard">${escapeHtml(LABELS[lang].newsroom)}</a>
       </div>
     </div>
@@ -335,17 +336,17 @@ function footer(lang) {
         <h4>Newsroom</h4>
         <ul class="footer-links">
           <li class="staff-only"><a href="/dashboard">Editorial dashboard</a></li>
-          <li><a href="/policies/editorial">Editorial policy</a></li>
-          <li><a href="/policies/grievance">Grievance redressal</a></li>
+          <li><a href="/about">About us</a></li>
+          <li><a href="/editorial-policy">Editorial policy</a></li>
+          <li><a href="/corrections">Corrections policy</a></li>
         </ul>
       </div>
       <div>
         <h4>Legal</h4>
         <ul class="footer-links">
-          <li><a href="/policies/privacy">Privacy policy</a></li>
-          <li><a href="/policies/terms">Terms of use</a></li>
-          <li><a href="/policies/advertising">Advertising policy</a></li>
-          <li><a href="/policies/community">Community guidelines</a></li>
+          <li><a href="/privacy-policy">Privacy policy</a></li>
+          <li><a href="/terms">Terms of use</a></li>
+          <li><a href="mailto:ads@thajasuddi.in">Advertise with us</a></li>
         </ul>
       </div>
     </div>
@@ -373,7 +374,7 @@ function pageShell({ lang, base, title, description, canonical, ogImage, ogImage
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
-  <meta property="og:site_name" content="Thaja Suddi" />
+  <meta property="og:site_name" content="Taja News Suddi" />
   <meta property="og:locale" content="${lang === 'kn' ? 'kn_IN' : 'en_IN'}" />
   <meta property="og:title" content="${escapeHtml(title)}" />
   <meta property="og:description" content="${escapeHtml(description)}" />
@@ -474,7 +475,8 @@ function renderArticlePage(article, {
     author: { '@type': 'Person', name: article.author_name },
     publisher: {
       '@type': 'Organization',
-      name: 'Thaja Suddi',
+      name: 'Taja News Suddi',
+      alternateName: ['TajaNewsSuddi', 'Thaja Suddi', 'ತಾಜಾ ನ್ಯೂಸ್ ಸುದ್ದಿ', 'ತಾಜಾ ಸುದ್ದಿ'],
       logo: { '@type': 'ImageObject', url: `${base}/static/logo.svg` },
     },
     articleSection: lang === 'kn' ? article.category_name_kn : article.category_name_en,

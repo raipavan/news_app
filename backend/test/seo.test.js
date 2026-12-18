@@ -1,0 +1,60 @@
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+
+const app = require('../src/app');
+const { renderArticlePage } = require('../src/services/ssr');
+
+describe('Technical SEO & Crawlability', () => {
+  it('handles HEAD / without returning 404', async () => {
+    const server = http.createServer(app);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address();
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/`, { method: 'HEAD' });
+      assert.notEqual(res.status, 404);
+      assert.ok([200, 503].includes(res.status), `expected 200 or 503, got ${res.status}`);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
+  it('renders valid policy links and Taja News Suddi publisher schema in SSR articles', () => {
+    const html = renderArticlePage(
+      {
+        id: 'art-seo',
+        slug: 'karnataka-seo-test',
+        headline: 'Karnataka News Headline',
+        summary: 'Summary of story',
+        content: '<p>Full story body</p>',
+        author_name: 'Desk',
+        category_slug: 'karnataka',
+        category_name_en: 'Karnataka',
+        category_name_kn: 'ಕರ್ನಾಟಕ',
+        alternates: [],
+        related: [],
+        tags: [],
+      },
+      { lang: 'en', base: 'https://tajanewssuddi.in', categories: [], trending: [], latest: [] }
+    );
+
+    assert.ok(!html.includes('/policies/'), 'SSR must not emit broken /policies/* links');
+    assert.ok(html.includes('/editorial-policy'));
+    assert.ok(html.includes('/privacy-policy'));
+    assert.ok(html.includes('/corrections'));
+    assert.ok(html.includes('"Taja News Suddi"'));
+  });
+
+  it('contains canonical tag and WebSite + NewsMediaOrganization JSON-LD in frontend/index.html', () => {
+    const html = fs.readFileSync(path.join(__dirname, '../../frontend/index.html'), 'utf8');
+    assert.ok(html.includes('<link rel="canonical" href="https://tajanewssuddi.in/" />'));
+    const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(ldMatch, 'JSON-LD script block must exist in index.html');
+    const parsed = JSON.parse(ldMatch[1]);
+    assert.equal(parsed['@graph'][0]['@type'], 'WebSite');
+    assert.equal(parsed['@graph'][0].name, 'Taja News Suddi');
+    assert.equal(parsed['@graph'][1]['@type'], 'NewsMediaOrganization');
+  });
+});

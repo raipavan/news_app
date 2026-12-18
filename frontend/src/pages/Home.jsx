@@ -47,7 +47,12 @@ export default function Home() {
   const { lang, t } = useLocale();
   const { districts } = useOutletContext();
   const { data, loading, error } = useApi(`/public/home?lang=${lang}`);
-  useDocumentTitle(lang === 'kn' ? 'ತಾಜಾ ಸುದ್ದಿ' : 'Thaja Suddi', { brand: false });
+  useDocumentTitle(
+    lang === 'kn'
+      ? 'ತಾಜಾ ನ್ಯೂಸ್ ಸುದ್ದಿ — Taja News Suddi | ತಾಜಾ ಸುದ್ದಿ'
+      : 'Taja News Suddi (ತಾಜಾ ನ್ಯೂಸ್ ಸುದ್ದಿ) — Thaja Suddi | Kannada & English News',
+    { brand: false }
+  );
 
   if (loading && !data) return <PageLoading label={t('latestNews')} />;
   if (error) {

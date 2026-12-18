@@ -57,7 +57,7 @@ function cloudflareCache(req, res, next) {
     setEdgeTtl(res, 'public, max-age=60, stale-while-revalidate=120, stale-if-error=3600');
   } else if (/^\/(en|kn)\/news\//.test(path)) {
     setEdgeTtl(res, 'public, max-age=600, stale-while-revalidate=1800, stale-if-error=86400');
-  } else if (path === '/sitemap.xml') {
+  } else if (path === '/sitemap.xml' || path === '/news-sitemap.xml') {
     res.set('Cache-Control', 'public, max-age=300');
     setEdgeTtl(res, 'public, max-age=1800, stale-while-revalidate=1800, stale-if-error=86400');
   } else if (path === '/robots.txt') {

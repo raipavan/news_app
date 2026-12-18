@@ -128,7 +128,10 @@ const sitemap = asyncHandler(async (req, res) => {
     }
     stories.get(row.id).translations.push(row);
   }
-  const entries = [];
+  const entries = [
+    `  <url>\n    <loc>${xmlEscape(`${base}/`)}</loc>\n    <changefreq>hourly</changefreq>\n    <priority>1.0</priority>\n  </url>`,
+    `  <url>\n    <loc>${xmlEscape(`${base}/latest`)}</loc>\n    <changefreq>hourly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
+  ];
   for (const story of stories.values()) {
     for (const t of story.translations) {
       const loc = `${base}/${t.language}/news/${encodeURIComponent(t.slug)}`;
@@ -152,15 +155,58 @@ ${alternates}
       );
     }
   }
-  const categories = await query('SELECT slug FROM categories WHERE is_active');
+  const [categories, districts] = await Promise.all([
+    query('SELECT slug FROM categories WHERE is_active'),
+    query('SELECT slug FROM districts ORDER BY name_en'),
+  ]);
   for (const cat of categories.rows) {
     entries.push(
-      `  <url>\n    <loc>${xmlEscape(`${base}/category/${cat.slug}`)}</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.6</priority>\n  </url>`
+      `  <url>\n    <loc>${xmlEscape(`${base}/category/${cat.slug}`)}</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.7</priority>\n  </url>`
+    );
+  }
+  for (const dist of districts.rows) {
+    entries.push(
+      `  <url>\n    <loc>${xmlEscape(`${base}/district/${dist.slug}`)}</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.6</priority>\n  </url>`
     );
   }
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${entries.join('\n')}
+</urlset>`;
+  res.type('application/xml').send(xml);
+});
+
+const newsSitemap = asyncHandler(async (req, res) => {
+  const base = baseUrl(req);
+  const { rows } = await query(
+    `SELECT t.language, t.slug, t.headline,
+            COALESCE(t.published_at, a.published_at, a.updated_at) AS pub_date
+       FROM articles a
+       JOIN article_translations t ON t.article_id = a.id AND t.status = 'published'
+      WHERE a.status <> 'archived'
+        AND COALESCE(t.published_at, a.published_at, a.updated_at) >= NOW() - INTERVAL '48 hours'
+      ORDER BY COALESCE(t.published_at, a.published_at, a.updated_at) DESC
+      LIMIT 1000`
+  );
+  const entries = rows.map((row) => {
+    const loc = `${base}/${row.language}/news/${encodeURIComponent(row.slug)}`;
+    const pubDate = new Date(row.pub_date).toISOString();
+    return `  <url>
+    <loc>${xmlEscape(loc)}</loc>
+    <news:news>
+      <news:publication>
+        <news:name>Taja News Suddi</news:name>
+        <news:language>${row.language === 'kn' ? 'kn' : 'en'}</news:language>
+      </news:publication>
+      <news:publication_date>${xmlEscape(pubDate)}</news:publication_date>
+      <news:title>${xmlEscape(row.headline)}</news:title>
+    </news:news>
+  </url>`;
+  });
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
 ${entries.join('\n')}
 </urlset>`;
   res.type('application/xml').send(xml);
@@ -179,7 +225,8 @@ Disallow: /login
 Disallow: /register
 
 Sitemap: ${base}/sitemap.xml
+Sitemap: ${base}/news-sitemap.xml
 `);
 });
 
-module.exports = { articlePage, sitemap, robots };
+module.exports = { articlePage, sitemap, newsSitemap, robots };
