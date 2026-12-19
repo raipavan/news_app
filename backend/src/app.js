@@ -31,7 +31,10 @@ if (env.isProd && env.publicBaseUrl) {
     const canonicalOrigin = parsedCanonical.origin;
     const wwwHost = `www.${parsedCanonical.hostname.replace(/^www\./i, '').toLowerCase()}`;
     app.use((req, res, next) => {
-      if (req.path !== '/health' && req.hostname && req.hostname.toLowerCase() === wwwHost) {
+      if (req.path === '/health') return next();
+      const proto = String(req.get('x-forwarded-proto') || req.protocol || '').split(',')[0].trim().toLowerCase();
+      const isWww = req.hostname && req.hostname.toLowerCase() === wwwHost;
+      if (isWww || (parsedCanonical.protocol === 'https:' && proto === 'http')) {
         return res.redirect(301, `${canonicalOrigin}${req.originalUrl}`);
       }
       return next();
@@ -119,11 +122,20 @@ app.get('/news-sitemap.xml', ssrController.newsSitemap);
 app.get('/robots.txt', ssrController.robots);
 
 app.get('/', ssrController.homePage);
+app.get('/latest', ssrController.latestPage);
+app.get('/category/:slug', ssrController.categoryPage);
+app.get('/district/:slug', ssrController.districtPage);
+app.get('/:policy(about|editorial-policy|privacy-policy|terms|corrections)', ssrController.policyPage);
 
+const KNOWN_SPA_PATHS = new Set(['/search', '/login', '/register', '/forgot-password', '/dashboard']);
 const indexFile = path.join(distDir, 'index.html');
 app.use(express.static(distDir, { index: false, maxAge: '1h' }));
 app.get('*', (req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next(new ApiError(404, 'Not found', 'NOT_FOUND'));
+  const isKnownSpa = KNOWN_SPA_PATHS.has(req.path) || req.path.startsWith('/dashboard/');
+  if (!isKnownSpa) {
+    return ssrController.notFoundPage(req, res, next);
+  }
   if (!fs.existsSync(indexFile)) {
     return res
       .status(503)
