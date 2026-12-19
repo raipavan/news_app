@@ -358,7 +358,7 @@ function footer(lang) {
 </footer>`;
 }
 
-function pageShell({ lang, base, title, description, canonical, ogImage, ogImageWidth = 1200, ogImageHeight = 630, robots = 'index, follow, max-image-preview:large', extraHead = '', body, categories, tickerItems, alternates = [], selfUrl = '' }) {
+function pageShell({ lang, base, title, description, canonical, ogImage, ogImageWidth = 1200, ogImageHeight = 630, extraHead = '', body, categories, tickerItems, alternates = [], selfUrl = '' }) {
   const resolvedOgImage = ogImage || `${base}/static/logo.svg`;
   const ogImageType = /\.jpe?g(\?|$)/i.test(resolvedOgImage)
     ? 'image/jpeg'
@@ -390,7 +390,7 @@ function pageShell({ lang, base, title, description, canonical, ogImage, ogImage
   <meta name="twitter:description" content="${escapeHtml(description)}" />
   <meta name="twitter:image" content="${escapeHtml(resolvedOgImage)}" />
   <link rel="canonical" href="${escapeHtml(canonical)}" />
-  <meta name="robots" content="${escapeHtml(robots)}" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="theme-color" content="#a4162a" />
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -462,12 +462,6 @@ function renderArticlePage(article, {
     altLinks.push(`<link rel="alternate" hreflang="x-default" href="${escapeHtml(`${base}/en/news/${en.slug}`)}" />`);
   }
 
-  const rawAuthor = String(article.author_name || '').trim();
-  const isGenericAuthor = !rawAuthor || /^(super\s*admin|admin|administrator)$/i.test(rawAuthor);
-  const schemaAuthor = isGenericAuthor
-    ? { '@type': 'Organization', name: 'Taja News Suddi Desk', url: `${base}/about` }
-    : { '@type': 'Person', name: rawAuthor };
-
   const structured = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
@@ -478,12 +472,12 @@ function renderArticlePage(article, {
     dateModified: article.updated_at,
     inLanguage: lang === 'kn' ? 'kn-IN' : 'en-IN',
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
-    author: schemaAuthor,
+    author: { '@type': 'Person', name: article.author_name },
     publisher: {
       '@type': 'Organization',
       name: 'Taja News Suddi',
       alternateName: ['TajaNewsSuddi', 'Thaja Suddi', 'ತಾಜಾ ನ್ಯೂಸ್ ಸುದ್ದಿ', 'ತಾಜಾ ಸುದ್ದಿ'],
-      logo: { '@type': 'ImageObject', url: `${base}/static/logo.png`, width: 512, height: 512 },
+      logo: { '@type': 'ImageObject', url: `${base}/static/logo.svg` },
     },
     articleSection: lang === 'kn' ? article.category_name_kn : article.category_name_en,
     keywords: article.tags?.join(', ') || undefined,
@@ -662,10 +656,9 @@ function renderNotFound({ lang, base, categories }) {
   return pageShell({
     lang,
     base,
-    title: `${labels.notFoundTitle} · Taja News Suddi`,
+    title: `${labels.notFoundTitle} · Thaja Suddi`,
     description: labels.notFoundBody,
     canonical: `${base}/${lang}/news/not-found`,
-    robots: 'noindex, follow',
     body,
     categories,
   });

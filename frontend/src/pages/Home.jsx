@@ -86,11 +86,6 @@ export default function Home() {
   return (
     <div className="page">
       <div className="container">
-        <h1 className="sr-only">
-          {lang === 'kn'
-            ? 'ತಾಜಾ ನ್ಯೂಸ್ ಸುದ್ದಿ — Taja News Suddi | ಕರ್ನಾಟಕ ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್ ಸುದ್ದಿ'
-            : 'Taja News Suddi (ತಾಜಾ ನ್ಯೂಸ್ ಸುದ್ದಿ) — Kannada & English News from Karnataka'}
-        </h1>
         <AdSlot ads={homeTopAds} wide />
 
         {lead ? (

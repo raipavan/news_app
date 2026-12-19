@@ -144,24 +144,22 @@ const sitemap = asyncHandler(async (req, res) => {
   for (const story of stories.values()) {
     for (const t of story.translations) {
       const loc = `${base}/${t.language}/news/${encodeURIComponent(t.slug)}`;
-      const alternates =
-        story.translations.length > 1
-          ? story.translations
-              .map(
-                (x) =>
-                  `    <xhtml:link rel="alternate" hreflang="${x.language}" href="${xmlEscape(
-                    `${base}/${x.language}/news/${encodeURIComponent(x.slug)}`
-                  )}" />`
-              )
-              .join('\n')
-          : '';
-      const altBlock = alternates ? `\n${alternates}` : '';
+      const alternates = story.translations
+        .filter((x) => x.language !== t.language)
+        .map(
+          (x) =>
+            `    <xhtml:link rel="alternate" hreflang="${x.language}" href="${xmlEscape(
+              `${base}/${x.language}/news/${encodeURIComponent(x.slug)}`
+            )}" />`
+        )
+        .join('\n');
       entries.push(
         `  <url>
     <loc>${xmlEscape(loc)}</loc>
     <lastmod>${new Date(story.updated_at).toISOString()}</lastmod>
     <changefreq>daily</changefreq>
-    <priority>0.8</priority>${altBlock}
+    <priority>0.8</priority>
+${alternates}
   </url>`
       );
     }
@@ -291,107 +289,13 @@ function buildHomeFallbackHtml({ knStories = [], enStories = [], categories = []
   </div></div>`;
 }
 
-const POLICY_META = {
-  about: {
-    title: 'About Taja News Suddi — ತಾಜಾ ನ್ಯೂಸ್ ಸುದ್ದಿ',
-    description:
-      'Taja News Suddi is an independent digital newsroom publishing verified reporting from Bengaluru and every district of Karnataka in Kannada and English.',
-  },
-  'editorial-policy': {
-    title: 'Editorial Policy · Taja News Suddi',
-    description:
-      'Editorial standards, verification rules, translation policies, and transparency commitments for Taja News Suddi.',
-  },
-  'privacy-policy': {
-    title: 'Privacy Policy · Taja News Suddi',
-    description:
-      'How Taja News Suddi collects, uses, and protects reader and contributor data.',
-  },
-  terms: {
-    title: 'Terms of Use · Taja News Suddi',
-    description:
-      'Terms and conditions governing use of Taja News Suddi and community news submissions.',
-  },
-  corrections: {
-    title: 'Corrections Policy · Taja News Suddi',
-    description:
-      'How to report errors and how Taja News Suddi reviews and publishes corrections.',
-  },
-};
-
-function injectSpaSeo(template, { title, description, canonical, bodyHtml }) {
-  let html = template;
-  if (title) {
-    const escapedTitle = htmlEscape(title);
-    html = html
-      .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapedTitle}</title>`)
-      .replace(
-        /<meta property="og:title" content="[^"]*"\s*\/>/i,
-        `<meta property="og:title" content="${escapedTitle}" />`
-      );
-  }
-  if (description) {
-    const escapedDesc = htmlEscape(description);
-    html = html
-      .replace(
-        /<meta name="description" content="[^"]*"\s*\/>/i,
-        `<meta name="description" content="${escapedDesc}" />`
-      )
-      .replace(
-        /<meta property="og:description" content="[^"]*"\s*\/>/i,
-        `<meta property="og:description" content="${escapedDesc}" />`
-      );
-  }
-  if (canonical) {
-    const escapedCanonical = htmlEscape(canonical);
-    html = html
-      .replace(
-        /<link rel="canonical" href="[^"]*"\s*\/>/i,
-        `<link rel="canonical" href="${escapedCanonical}" />`
-      )
-      .replace(
-        /<meta property="og:url" content="[^"]*"\s*\/>/i,
-        `<meta property="og:url" content="${escapedCanonical}" />`
-      );
-  }
-  if (bodyHtml) {
-    html = html.replace('<div id="root"></div>', `<div id="root">${bodyHtml}</div>`);
-  }
-  return html;
-}
-
-function buildListingFallbackHtml({ heading, intro, stories = [] }) {
-  const articles = stories
-    .map(
-      (item) => `<article>
-        <h2><a href="${htmlEscape(item.url)}">${htmlEscape(item.headline)}</a></h2>
-        ${item.summary ? `<p>${htmlEscape(item.summary)}</p>` : ''}
-      </article>`
-    )
-    .join('\n');
-  return `<div class="page"><div class="container">
-    <header>
-      <h1>${htmlEscape(heading)}</h1>
-      <p>${htmlEscape(intro)}</p>
-      <nav aria-label="Primary navigation">
-        <a href="/">Home</a> · <a href="/latest">Latest News</a>
-      </nav>
-    </header>
-    <main>
-      ${articles || '<p>No stories published yet.</p>'}
-    </main>
-  </div></div>`;
-}
-
-function sendMissingBuild(res) {
-  return res
-    .status(503)
-    .type('text/plain')
-    .send('Frontend build not found. Run "npm run build" and restart the server.');
-}
-
 const homePage = asyncHandler(async (req, res) => {
-  if (!fs.existsSync(DIST_INDEX)) return sendMissingBuild(res);
+  if (!fs.existsSync(DIST_INDEX)) {
+    return res
+      .status(503)
+      .type('text/plain')
+      .send('Frontend build not found. Run "npm run build" and restart the server.');
+  }
 
   const [template, knStories, enStories, categories, districts] = await Promise.all([
     fs.promises.readFile(DIST_INDEX, 'utf8'),
@@ -409,132 +313,4 @@ const homePage = asyncHandler(async (req, res) => {
   return res.type('html').send(html);
 });
 
-const latestPage = asyncHandler(async (req, res) => {
-  if (!fs.existsSync(DIST_INDEX)) return sendMissingBuild(res);
-  const base = baseUrl(req);
-  const [template, knStories, enStories] = await Promise.all([
-    fs.promises.readFile(DIST_INDEX, 'utf8'),
-    listCards({ lang: 'kn', limit: 12 }).catch(() => []),
-    listCards({ lang: 'en', limit: 6 }).catch(() => []),
-  ]);
-  const title = 'Latest News (ಇತ್ತೀಚಿನ ಸುದ್ದಿ) · Taja News Suddi';
-  const description =
-    'Read the latest verified Kannada and English news stories from Bengaluru, Dakshina Kannada, and across Karnataka.';
-  const canonical = `${base}/latest`;
-  const bodyHtml = buildListingFallbackHtml({
-    heading: 'Latest News — ಇತ್ತೀಚಿನ ಸುದ್ದಿ',
-    intro: description,
-    stories: [...knStories, ...enStories],
-  });
-  res.set('Cache-Control', 'no-cache');
-  res.set('CDN-Cache-Control', 'public, max-age=120, stale-while-revalidate=300, stale-if-error=86400');
-  return res.type('html').send(injectSpaSeo(template, { title, description, canonical, bodyHtml }));
-});
-
-const categoryPage = asyncHandler(async (req, res) => {
-  if (!fs.existsSync(DIST_INDEX)) return sendMissingBuild(res);
-  const base = baseUrl(req);
-  const slug = String(req.params.slug || '');
-  const catRes = await query('SELECT slug, name_en, name_kn FROM categories WHERE slug = $1 AND is_active', [slug]).catch(
-    () => ({ rows: [] })
-  );
-  const category = catRes.rows[0];
-  if (!category) {
-    const categories = await getPublicCategories('en').catch(() => []);
-    return res.status(404).type('html').send(renderNotFound({ lang: 'en', base, categories }));
-  }
-  const [template, knStories, enStories] = await Promise.all([
-    fs.promises.readFile(DIST_INDEX, 'utf8'),
-    listCards({ lang: 'kn', categorySlug: slug, limit: 12 }).catch(() => []),
-    listCards({ lang: 'en', categorySlug: slug, limit: 6 }).catch(() => []),
-  ]);
-  const title = `${category.name_en} (${category.name_kn}) News · Taja News Suddi`;
-  const description = `Latest ${category.name_en} (${category.name_kn}) news and updates from Karnataka on Taja News Suddi.`;
-  const canonical = `${base}/category/${encodeURIComponent(category.slug)}`;
-  const bodyHtml = buildListingFallbackHtml({
-    heading: `${category.name_en} — ${category.name_kn}`,
-    intro: description,
-    stories: [...knStories, ...enStories],
-  });
-  res.set('Cache-Control', 'no-cache');
-  res.set('CDN-Cache-Control', 'public, max-age=180, stale-while-revalidate=300, stale-if-error=86400');
-  return res.type('html').send(injectSpaSeo(template, { title, description, canonical, bodyHtml }));
-});
-
-const districtPage = asyncHandler(async (req, res) => {
-  if (!fs.existsSync(DIST_INDEX)) return sendMissingBuild(res);
-  const base = baseUrl(req);
-  const slug = String(req.params.slug || '');
-  const distRes = await query('SELECT slug, name_en, name_kn FROM districts WHERE slug = $1', [slug]).catch(() => ({
-    rows: [],
-  }));
-  const district = distRes.rows[0];
-  if (!district) {
-    const categories = await getPublicCategories('en').catch(() => []);
-    return res.status(404).type('html').send(renderNotFound({ lang: 'en', base, categories }));
-  }
-  const [template, knStories, enStories] = await Promise.all([
-    fs.promises.readFile(DIST_INDEX, 'utf8'),
-    listCards({ lang: 'kn', districtSlug: slug, limit: 12 }).catch(() => []),
-    listCards({ lang: 'en', districtSlug: slug, limit: 6 }).catch(() => []),
-  ]);
-  const title = `${district.name_en} (${district.name_kn}) News · Taja News Suddi`;
-  const description = `Latest local news and updates from ${district.name_en} (${district.name_kn}) district on Taja News Suddi.`;
-  const canonical = `${base}/district/${encodeURIComponent(district.slug)}`;
-  const bodyHtml = buildListingFallbackHtml({
-    heading: `${district.name_en} — ${district.name_kn}`,
-    intro: description,
-    stories: [...knStories, ...enStories],
-  });
-  res.set('Cache-Control', 'no-cache');
-  res.set('CDN-Cache-Control', 'public, max-age=180, stale-while-revalidate=300, stale-if-error=86400');
-  return res.type('html').send(injectSpaSeo(template, { title, description, canonical, bodyHtml }));
-});
-
-const policyPage = asyncHandler(async (req, res) => {
-  if (!fs.existsSync(DIST_INDEX)) return sendMissingBuild(res);
-  const base = baseUrl(req);
-  const policy = String(req.params.policy || '');
-  const meta = POLICY_META[policy];
-  if (!meta) {
-    const categories = await getPublicCategories('en').catch(() => []);
-    return res.status(404).type('html').send(renderNotFound({ lang: 'en', base, categories }));
-  }
-  const template = await fs.promises.readFile(DIST_INDEX, 'utf8');
-  const canonical = `${base}/${policy}`;
-  const bodyHtml = `<div class="page"><div class="container">
-    <header>
-      <h1>${htmlEscape(meta.title)}</h1>
-      <p>${htmlEscape(meta.description)}</p>
-      <nav aria-label="Primary navigation">
-        <a href="/">Home</a> · <a href="/latest">Latest News</a>
-      </nav>
-    </header>
-  </div></div>`;
-  res.set('Cache-Control', 'no-cache');
-  res.set('CDN-Cache-Control', 'public, max-age=3600, stale-if-error=86400');
-  return res.type('html').send(injectSpaSeo(template, { ...meta, canonical, bodyHtml }));
-});
-
-const notFoundPage = asyncHandler(async (req, res) => {
-  const base = baseUrl(req);
-  const categories = await getPublicCategories('en').catch(() => []);
-  res.set('Cache-Control', 'no-cache');
-  res.set('CDN-Cache-Control', 'no-store');
-  return res.status(404).type('html').send(renderNotFound({ lang: 'en', base, categories }));
-});
-
-module.exports = {
-  articlePage,
-  sitemap,
-  newsSitemap,
-  robots,
-  homePage,
-  latestPage,
-  categoryPage,
-  districtPage,
-  policyPage,
-  notFoundPage,
-  buildHomeFallbackHtml,
-  injectSpaSeo,
-};
+module.exports = { articlePage, sitemap, newsSitemap, robots, homePage, buildHomeFallbackHtml };
